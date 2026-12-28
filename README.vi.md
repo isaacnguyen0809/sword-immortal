@@ -2,7 +2,7 @@
 
 **Biết ngay agent nào đang cần bạn, không phải mở từng tab ra xem.**
 
-Bạn mở năm phiên Claude Code rồi quay lại việc của mình.
+Bạn mở ba phiên Claude Code và hai phiên Codex, rồi quay lại việc của mình.
 Bốn phiên đang chạy.
 Phiên thứ năm đã hỏi bạn từ hai mươi phút trước, trong một tab bạn không nhìn tới, và nó vẫn đang chờ.
 
@@ -10,6 +10,7 @@ Kite Herder là một giao diện cho ứng dụng [Herdr](https://herdr.dev) tr
 Mỗi phiên là một con diều, trên bức tranh phía trên các terminal.
 Đang làm thì diều bay cao và để bạn yên.
 Khi cần hỏi hoặc bị kẹt, nó hạ xuống thấp, to hẳn ra, và có tiếng sáo trúc gọi nếu bạn đang nhìn chỗ khác.
+Nó đọc được Claude Code, Codex và Antigravity, và khi bạn dùng lẫn, mỗi phiên có một icon nhỏ cho biết là của agent nào.
 
 ![Kite Herder lúc chiều tà](preview.png)
 
@@ -19,7 +20,7 @@ Khi cần hỏi hoặc bị kẹt, nó hạ xuống thấp, to hẳn ra, và có
 | **Nó nói gì?** | Rê chuột lên diều để đọc câu trả lời gần nhất, không phải rời chỗ đang làm. |
 | **Các phiên còn lại cứ để đó được không?** | Được, khi diều còn bay cao. Diều con phía sau là sub-agent của phiên đó. |
 | **Tôi đang làm dở ở đâu?** | `⌘E` rồi Enter. |
-| **Mở thêm phiên nữa được không?** | `⌘K`, gõ vài chữ tên dự án, Enter. Trời nổi mây giông là máy đã tới giới hạn, rê chuột lên mây để xem chương trình nào đang chiếm máy. |
+| **Mở thêm phiên nữa được không?** | `⌘K`, gõ vài chữ tên dự án, Enter. Bấm Tab để đổi agent. Trời nổi mây giông là máy đã tới giới hạn, rê chuột lên mây để xem chương trình nào đang chiếm máy. |
 | **Hôm nay xong những gì?** | Mỗi phiên đã trả lời bạn là một chiếc đèn trên ao sen. |
 
 Chấm xanh là phiên vừa xong mà bạn chưa xem.
@@ -30,8 +31,8 @@ Bấm vào diều để tới phiên đó, bấm vào mặt trời hoặc mặt 
 
 ## Cài
 
-Cần máy Mac dùng chip Apple, Claude Code, và ứng dụng Herdr đã mở ít nhất một lần.
-Giao diện này làm trên Herdr 0.1.21 và macOS 27.
+Cần máy Mac dùng chip Apple, ứng dụng Herdr đã mở ít nhất một lần, và ít nhất một trong ba: Claude Code, Codex, Antigravity (`agy`).
+Giao diện này làm trên macOS 27 với Herdr 0.1.21, Claude Code 2.1, Codex 0.177 và agy 1.6.
 
 Nhờ agent của bạn cài:
 
@@ -60,6 +61,7 @@ Nó thay các tệp của mod này, nên muốn sửa thì sửa trong thư mụ
 | Phím | Việc |
 |---|---|
 | `⌘K` | Mở phiên mới hoặc nối lại phiên cũ |
+| `Tab` trong `⌘K` | Đổi agent cho phiên mới |
 | `⇧⌘N` | Tạo workspace từ một thư mục |
 | `⌘E` | Các phiên gần đây |
 | `⌘J` | Tới phiên tiếp theo đang cần bạn |
@@ -74,13 +76,15 @@ Vào Settings > Look để tắt riêng từng thứ: tranh, gió, giờ thật,
 Khi có gió và một phiên đang chạy, Herdr dùng khoảng 38% một nhân CPU lúc ở phía trước, và 2 đến 3% khi nằm sau ứng dụng khác.
 Máy yếu thì nên tắt gió.
 
-Phiên mới luôn hỏi quyền như Claude Code bình thường.
-Nếu bật "Skip permission prompts", phiên mới sẽ chạy `--dangerously-skip-permissions` khi hầu hết phiên đang mở của bạn cũng vậy.
+Phiên mới luôn hỏi quyền như agent đó vẫn hỏi.
+Nếu bật "Skip permission prompts", phiên mới sẽ bỏ qua bước hỏi khi hầu hết phiên đang mở của cùng agent cũng vậy.
+Khi đó Claude Code và Antigravity chạy với `--dangerously-skip-permissions`.
+Codex chạy với `--dangerously-bypass-approvals-and-sandbox`, tức là mất luôn lớp sandbox.
 
 ## Giao diện này đụng tới gì
 
-- **Đọc** trong `~/.claude`: các phiên đang chạy, phần cuối cuộc trò chuyện, và lịch sử prompt để gợi ý thư mục trong `⌘K`. Nó cũng liệt kê các thư mục nằm cạnh dự án của bạn.
-- **Chạy** `python3`, `git status`, `ps`, `netstat`, và `claude` khi bạn mở phiên.
+- **Đọc** trong `~/.claude`, `~/.codex` và `~/.gemini/antigravity-cli`: các phiên đang chạy, phần cuối cuộc trò chuyện, số quota lưu ở đó, và lịch sử prompt để gợi ý thư mục trong `⌘K`. Nó cũng liệt kê các thư mục nằm cạnh dự án của bạn, và hỏi macOS xem Codex và Antigravity đang mở tệp nào.
+- **Chạy** `python3`, `git status`, `ps`, `netstat`, và agent của bạn khi bạn mở phiên.
 - **Ghi** trạng thái riêng của nó trong Herdr, và nền sáng, tối khi bạn bấm vào mặt trời.
 - **Mạng:** không dùng.
 
@@ -89,9 +93,11 @@ Từ lúc đó Herdr coi tệp này là của bạn và không tự thêm phím 
 
 ## Giới hạn
 
-- Chỉ phiên Claude Code trên máy này mới có câu trả lời, sub-agent và độ dài context để hiện.
+- Chỉ phiên Claude Code, Codex và Antigravity trên máy này mới có câu trả lời, sub-agent và độ dài context để hiện. Agent khác mà Herdr nhận ra thì có diều và trạng thái, không có chữ.
+- Phần chữ lấy từ các tệp mà agent tự lưu. Nếu một bản cập nhật đổi các tệp đó, chữ của agent ấy có thể mất cho tới khi Kite Herder theo kịp. Diều vẫn còn.
+- Nếu bạn tự gõ `codex` trong terminal, chữ chỉ hiện khi tên và thư mục khớp đúng một phiên. Codex mở bằng `⌘K` thì không vướng chuyện này.
 - Mặt trời và mặt trăng đi theo đồng hồ của máy, nhưng mọc và lặn như ở Hà Nội.
-- Vòng quota Claude chỉ hiện khi có một mod Claude Code tên `usage` lưu các con số đó. Không có thì phần này tự ẩn.
+- Vòng quota là của agent có phiên đang ở phía trước. Codex tự lưu số của nó, Claude Code thì cần một mod tên `usage`, còn Antigravity không lưu. Không có số nào thì phần này tự ẩn.
 
 ## Gỡ
 
@@ -118,7 +124,8 @@ Nền sáng vẽ như tranh lụa, nền tối như sơn mài rắc vàng.
 
 Code trong `mods/kite-herder/tools` vẽ mọi bức tranh và tạo tiếng sáo.
 [RECIPE.md](RECIPE.md) tả toàn bộ giao diện, để một agent khác dựng lại hoặc sửa tiếp.
-Trước khi gửi pull request, chạy `bun test`, `python3 test_peek.py` và `python3 test_vitals.py` trong `mods/kite-herder`.
+Muốn đọc thêm một agent nữa thì thêm một tệp vào `mods/kite-herder/readers`; `__init__.py` ở đó ghi tệp ấy phải trả lời những gì.
+Trước khi gửi pull request, chạy `bun test`, `python3 test_peek.py`, `python3 test_readers.py` và `python3 test_vitals.py` trong `mods/kite-herder`.
 
 ## Giấy phép
 

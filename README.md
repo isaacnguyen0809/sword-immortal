@@ -2,7 +2,7 @@
 
 **See which of your agents needs you, without checking them one by one.**
 
-You start five Claude Code sessions and go back to your own work.
+You start three sessions in Claude Code and two in Codex, and go back to your own work.
 Four are busy.
 The fifth asked you a question twenty minutes ago, in a tab you are not looking at, and it is still waiting.
 
@@ -10,6 +10,7 @@ Kite Herder is a layout for the [Herdr](https://herdr.dev) app on macOS that mak
 Every session is a kite on a string, in a painted sky over your terminals.
 At work it flies high and leaves you alone.
 When it has a question or gets stuck, it comes down low and large, and a bamboo flute calls if you are looking elsewhere.
+It reads Claude Code, Codex and Antigravity, and once you mix them, a small icon on each session says whose it is.
 
 ![Kite Herder at dusk](preview.png)
 
@@ -19,7 +20,7 @@ When it has a question or gets stuck, it comes down low and large, and a bamboo 
 | **What did it say?** | Rest the pointer on a kite to read its last answer, without leaving your place. |
 | **Can I leave the others alone?** | Yes, while they fly high. The small kites behind one are its sub-agents. |
 | **Where was I?** | `⌘E`, then Enter. |
-| **Can I start one more?** | `⌘K`, a few letters of the project, Enter. Storm clouds mean the Mac is at its limit. Point at them to see which programs use it up. |
+| **Can I start one more?** | `⌘K`, a few letters of the project, Enter. Tab picks another agent. Storm clouds mean the Mac is at its limit. Point at them to see which programs use it up. |
 | **What got done today?** | A lantern on the pond for every session that answered you. |
 
 A green dot is a session that finished and that you have not looked at yet.
@@ -30,8 +31,8 @@ Click a kite to go to its session, or the sun or the moon to change between ligh
 
 ## Install
 
-You need a Mac with Apple silicon, Claude Code, and the Herdr app opened at least once.
-Kite Herder was made on Herdr 0.1.21 and macOS 27.
+You need a Mac with Apple silicon, the Herdr app opened at least once, and one or more of Claude Code, Codex and Antigravity (`agy`).
+Kite Herder was made on macOS 27 with Herdr 0.1.21, Claude Code 2.1, Codex 0.177 and agy 1.6.
 
 Ask your agent:
 
@@ -60,6 +61,7 @@ It does replace the files of this mod, so make your changes in the clone and run
 | Key | Does |
 |---|---|
 | `⌘K` | Start a session, or pick up an old one |
+| `Tab` in `⌘K` | Another agent for the new session |
 | `⇧⌘N` | New workspace from a folder |
 | `⌘E` | Recent sessions |
 | `⌘J` | Next session that needs you |
@@ -74,13 +76,15 @@ Settings > Look turns off the painting, the wind, the real hours, the storms and
 With the wind on and a session at work, Herdr takes about 38% of one core while it is in front, and 2 to 3% behind other apps.
 On a slow Mac, turn the wind off.
 
-New sessions ask for permission as Claude Code always does.
-If you switch on "Skip permission prompts", they start with `--dangerously-skip-permissions` whenever most of your running sessions do.
+New sessions ask for permission as your agent always does.
+If you switch on "Skip permission prompts", a new one skips them whenever most of your running sessions of the same agent do.
+Claude Code and Antigravity then start with `--dangerously-skip-permissions`.
+Codex starts with `--dangerously-bypass-approvals-and-sandbox`, so it runs without its sandbox too.
 
 ## What it touches
 
-- **Reads** in `~/.claude`: the running sessions, the end of their transcripts, and your prompt history to suggest folders in `⌘K`. It also lists the folders beside your projects.
-- **Runs** `python3`, `git status`, `ps` and `netstat`, and `claude` when you start a session.
+- **Reads** in `~/.claude`, `~/.codex` and `~/.gemini/antigravity-cli`: the running sessions, the end of their transcripts, the quota numbers kept there, and your prompt history to suggest folders in `⌘K`. It also lists the folders beside your projects, and asks macOS which files Codex and Antigravity have open.
+- **Runs** `python3`, `git status`, `ps` and `netstat`, and your agent when you start a session.
 - **Writes** its own state in Herdr, and Herdr's light or dark setting when you click the sun or the moon.
 - **Network:** none.
 
@@ -89,9 +93,11 @@ From then on Herdr takes that file as yours and adds no new default shortcuts to
 
 ## Limits
 
-- Only Claude Code sessions on this Mac have an answer, sub-agents and a context size to show.
+- Only sessions of Claude Code, Codex and Antigravity on this Mac have an answer, sub-agents and a context size to show. Any other agent Herdr knows has a kite and its state, but no words.
+- Those words come from files the agents keep for themselves. If an update changes them, the words of that agent can go missing until Kite Herder catches up. Its kites stay.
+- When you type `codex` in a terminal yourself, its words show only if its name and folder fit a single session. A Codex started with `⌘K` does not depend on that.
 - The sun and the moon follow your clock, but rise and set as they do in Hanoi.
-- Rings for Claude's quota show only if a Claude Code mod called `usage` keeps those numbers. Without it they stay hidden.
+- The quota rings belong to the agent whose session is in front. Codex keeps its numbers itself, Claude Code only with a mod called `usage`, and Antigravity not at all. Without any numbers the rings stay hidden.
 
 ## Remove
 
@@ -118,7 +124,8 @@ Code in `mods/kite-herder/tools` draws every picture and makes the flutes.
 ## Change it
 
 [RECIPE.md](RECIPE.md) describes the whole layout, for an agent that wants to build it again or change it.
-Before you send a pull request, run `bun test`, `python3 test_peek.py` and `python3 test_vitals.py` in `mods/kite-herder`.
+To make it read one more agent, add a file to `mods/kite-herder/readers`; `__init__.py` there says what it has to answer.
+Before you send a pull request, run `bun test`, `python3 test_peek.py`, `python3 test_readers.py` and `python3 test_vitals.py` in `mods/kite-herder`.
 
 ## Licence
 

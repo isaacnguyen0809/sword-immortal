@@ -1,0 +1,11 @@
+{
+  "layout:kite-herder": {
+    "cmd-k": "kite-herder.launch",
+    "cmd-shift-n": "kite-herder.workspace",
+    "cmd-e": "kite-herder.recent",
+    "cmd-j": "kite-herder.next",
+    "cmd-alt-b": "kite-herder.files",
+    "cmd-alt-shift-[": "kite-herder.space_up",
+    "cmd-alt-shift-]": "kite-herder.space_down"
+  }
+}

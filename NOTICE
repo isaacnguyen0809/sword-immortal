@@ -1,0 +1,7 @@
+Kite Herder is under the MIT licence in LICENSE, except for these parts of others:
+
+- mods/kite-herder/fonts holds one cut each of Geist and Newsreader, under the SIL Open Font License 1.1 (the two OFL.txt files beside them).
+  They are named "Kite Herder Title" and "Kite Herder Display", because a changed font may not keep a reserved name.
+- mods/kite-herder/icons holds icons from Lucide, under the ISC licence, and from Feather, under the MIT licence (LICENSE.txt beside them), most of them as Herdr ships them.
+- layouts/kite-herder.json was made from the main layout of the Herdr app (https://github.com/herdrdev/herdr-app), under the Apache License 2.0 (LICENSES/Apache-2.0.txt).
+  The sky, the sidebar, the header, the colors and the options are changes made here.

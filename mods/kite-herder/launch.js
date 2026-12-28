@@ -26,7 +26,7 @@ export async function reread() {
 const FLAG = "--dangerously-skip-permissions";
 export function claude() {
   const running = terminals().filter((t) => t.state === "live" && t.report?.app === "claude-code" && Array.isArray(t.foreground?.argv) && t.foreground.name === "claude");
-  if (layoutOptions().skips === false) return ["claude"]; // the person has not agreed to more in Settings
+  if (layoutOptions().skips !== true) return ["claude"]; // only a person who switched it on in Settings gets more
   const skips = running.length ? running.filter((t) => t.foreground.argv.includes(FLAG)).length * 2 > running.length : recall("skips", false);
   if (running.length && skips !== recall("skips", false)) remember("skips", skips);
   return skips ? ["claude", FLAG] : ["claude"];

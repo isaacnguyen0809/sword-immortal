@@ -20,13 +20,14 @@ const COLORS = "space.colors"; // Herdr's own, so a space has one color in every
 
 const WEATHER = 30000; // ms a reading of the gauges holds: with the sidebar hidden nobody reads them
 
-const store = { sky: null, gauged: 0, said: "", facts: {}, quota: undefined, error: null, look: null, read: 0, marks: "", visible: false, recheck: 0, busy: false, again: false, waiting: [] };
+const store = { sky: null, gauged: 0, said: "", facts: {}, quota: undefined, front: null, error: null, look: null, read: 0, marks: "", visible: false, recheck: 0, busy: false, again: false, waiting: [] };
 
 /** Where the pointer is: a row, its card, or a space's name. The sky answers to it too. */
 export const pointer = { row: null, card: false, space: null };
 
 export const facts = () => store.facts;
-export const quota = () => store.quota; // null when there is none, undefined until the first reading
+export const quota = () => store.quota; // by agent, those that have one; undefined until the first reading
+export const front = () => store.front; // the agent of the thread on screen, null for a shell
 export const failure = () => store.error;
 /** Whether the first reading is in. Before that every thread looks quiet, and what it brings is no news. */
 export const informed = () => store.read > 0;
@@ -78,19 +79,21 @@ export async function python(script, args, timeout = 8000) {
 export const peek = async (request, timeout) => JSON.parse(await python("peek.py", [JSON.stringify(request)], timeout));
 
 async function read() {
-  const marks = new Map(agents().map((a) => [a.address, a.since]));
-  const threads = {}, known = {};
+  const listed = new Map(agents().map((a) => [a.address, a]));
+  const threads = {}, known = {}, marks = {};
   for (const t of terminals()) {
+    const a = listed.get(t.address);
     // Another machine's sessions keep their files there.
-    if (t.state !== "live" || !t.foreground?.pid || !marks.has(t.address) || t.address.includes("/") || t.report?.app !== "claude-code") continue;
-    threads[t.address] = t.foreground.pid;
+    if (t.state !== "live" || !t.foreground?.pid || !a || t.address.includes("/")) continue;
+    threads[t.address] = { agent: a.program.key, pid: t.foreground.pid, title: a.title, cwd: t.foreground.cwd ?? t.cwd, status: a.status };
+    marks[t.address] = a.since;
     if (store.facts[t.address]) known[t.address] = store.facts[t.address].sig;
   }
   const got = await peek({ threads, known });
   const facts = {};
   for (const address of Object.keys(threads)) {
     const found = got.threads[address];
-    if (found) facts[address] = { ...(found.same ? store.facts[address] : found), mark: marks.get(address) };
+    if (found) facts[address] = { ...(found.same ? store.facts[address] : found), mark: marks[address] };
   }
   store.facts = facts;
   store.quota = got.quota;
@@ -153,6 +156,8 @@ export function rows() {
 export const visits = () => shared(VISITS) ?? [];
 export function visit(row) {
   if (visits()[0] !== row.id) setShared(VISITS, visited(visits(), row.id));
+  const agent = row.id.startsWith("tab:") ? null : row.program.key;
+  if (store.front !== agent) { store.front = agent; announce(); }
 }
 
 /** Take a question off the list until the thread answers again. */

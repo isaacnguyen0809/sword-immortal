@@ -1,0 +1,174 @@
+// bun test window.test.js - the parts that need Herdr, against a stand-in for it: what they show and what they run.
+import { beforeEach, expect, mock, test } from "bun:test";
+
+const world = { shared: {}, ran: [], typed: "", known: [], options: {}, agents: [], terminals: [], panes: [], spaces: [], peek: {} };
+
+// An element that takes any call and remembers what is in it.
+const element = () => {
+  const self = { kids: [], on: {}, does: {}, tip: null, name: null };
+  const me = new Proxy(self, { get: (t, key) => key in t ? t[key] : (...given) => {
+    if (key === "child") t.kids.push(given[0]);
+    else if (key === "children") t.kids.push(...given[0]);
+    else if (key === "when") { if (given[0]) given[1](me); }
+    else if (key === "tooltip") t.tip = given[0];
+    else if (key === "id") t.name = given[0];
+    else if (key === "on_action") t.does[given[0]] = given[1];
+    else if (String(key).startsWith("on_")) t.on[key] = given.at(-1);
+    return me;
+  } });
+  return me;
+};
+const drawn = (path) => { const e = element(); e.kids.push(`<${path.split("/").pop()}>`); return e; };
+const all = (e) => (e && typeof e === "object" ? [e, ...e.kids.flatMap(all)] : []);
+const texts = (e) => (typeof e === "string" ? [e] : e && typeof e === "object" ? e.kids.flatMap(texts) : []);
+const find = (e, name) => all(e).find((x) => x.name === name);
+
+const path = () => ({ move_to() {}, arc_to() {}, build() {}, add_polygon() { return this; } });
+mock.module("gpui-kit", () => ({ div: element, image: drawn, svg: drawn, View: class {}, PathBuilder: { stroke: path, fill: path }, Background: { linear_gradient() {} } }));
+mock.module("gpui-base", () => ({ h_flex: element, v_flex: element, Input: { new: element }, TextView: { markdown: element }, ScrollHandle: { new: () => ({ scroll_to_item() {} }) }, InputState: { new: () => ({ on() {}, focus() {}, value: () => world.typed }) } }));
+mock.module("herdr", () => ({
+  agents: () => world.agents, terminals: () => world.terminals, panes: () => world.panes, spaces: () => world.spaces,
+  shared: (key) => world.shared[key], setShared: (key, value) => { world.shared[key] = value; }, layoutOptions: () => world.options, settings: () => ({ dark: true }),
+  run: (...call) => { world.ran.push(call); }, home: () => "/me", appHome: () => "/me/herdr", checking: () => false, props: () => ({ overlay: 1 }), theme: () => new Proxy({}, { get: () => "#000000" }),
+  exec: async () => ({ code: 0, stdout: JSON.stringify(world.peek), stderr: "" }), knownAgents: async () => world.known, pickFolder: async () => "/me/new", window: () => ({ visible: true, active: true }),
+  keys: () => [], layout: () => ({}), openOverlay() {}, closeOverlay() {}, notify() {}, setAgentOrder() {}, playSound() {}, setBadge() {}, nextCommand() {},
+}));
+globalThis.window = { paint_path: element };
+
+const { Launch, reread } = await import("./launch.js");
+const { List } = await import("./side.js");
+const { Recent } = await import("./recent.js");
+const { Foot } = await import("./foot.js");
+const { Card } = await import("./card.js");
+const store = await import("./store.js");
+const bindings = [];
+const cx = { focus_handle() {}, notify() {}, bind_keys: (list) => bindings.push(...list), spawn: (f) => f(cx), timer: { every() {}, after() {} } };
+const settle = () => new Promise((done) => setTimeout(done, 5));
+
+const ONE = { key: "claude", name: "Claude Code", icon: "icons/claude.svg", tint: false, run: ["claude"], installed: true };
+const TWO = { key: "codex", name: "Codex", icon: "icons/codex.svg", tint: false, run: ["codex", "--no-daemon"], installed: true };
+const THREE = { key: "antigravity", name: "Antigravity", icon: "icons/antigravity.svg", tint: false, run: ["agy"], installed: true };
+const lately = {
+  folders: [["/code/shop", 5, "codex"], ["/code/blog", 9, "claude"], ["/code/map", 3, "gone"]].map(([path, at, agent]) => ({ path, name: path.split("/").pop(), at, agent, top: path })), others: [],
+  sessions: [{ id: "s1", agent: "codex", cwd: "/code/shop", title: "Fix the queue", repo: "shop", at: 5 }, { id: "s2", agent: "antigravity", cwd: "/code/blog", title: "Draw the map", repo: "blog", at: 4 }, { id: "s3", agent: "claude", cwd: "/code/blog", title: "Write the notes", repo: "blog", at: 3 }],
+};
+
+const thread = (id, program, more = {}) => {
+  const { space = "sp1", focused = false, facts, ...a } = more;
+  world.agents.push({ address: id, pane: `p${id}`, tab: `tab-${id}`, space, space_name: space, status: "idle", since: Date.now() - 60000, title: "", pane_name: null, program, focused, ...a });
+  world.terminals.push({ address: id, state: "live", cwd: "/code/shop", title: "", program, report: { app: program.key }, foreground: { pid: 7, name: program.run[0], argv: program.run, cwd: "/code/shop" } });
+  world.panes.push({ pane: `p${id}`, terminal: id, tab: `tab-${id}`, cwd: "/code/shop", branch: "main", focused, program });
+  if (!world.spaces.some((s) => s.id === space)) world.spaces.push({ id: space, name: space, machine: null, folder: "/code/shop", index: 1, tabs: [] });
+  world.spaces.find((s) => s.id === space).tabs.push({ id: `tab-${id}`, name: "1" });
+};
+
+beforeEach(() => Object.assign(world, { shared: {}, ran: [], typed: "", known: [ONE, TWO, THREE, { ...ONE, key: "amp", installed: false }], options: { sky: "off" }, agents: [], terminals: [], panes: [], spaces: [], peek: lately }));
+
+async function launcher() { await reread(); await settle(); const box = new Launch(cx); await settle(); box.render(); return box; }
+const shown = (box, id) => texts(find(box.render(), `pick-${id}`));
+const started = (box, id, how = {}) => { world.ran = []; box.choose(box.items().find((i) => i.id === id), how); return world.ran[0]?.[1].argv?.join(" "); };
+
+test("a folder starts the agent used there last, and Tab changes it for all", async () => {
+  const box = await launcher();
+  expect(["/code/shop", "/code/blog", "/code/map"].map((id) => started(box, id))).toEqual(["codex --no-daemon", "claude", "claude"]); // the last one is gone from this Mac: the one used last anywhere
+  expect(shown(box, "/code/shop")).toContain("<codex.svg>");
+  expect(texts(box.render())).toContain("Start in");
+  box.at = box.items().findIndex((i) => i.id === "/code/shop");
+  box.turn(1);
+  expect(["/code/shop", "/code/blog"].map((id) => started(box, id))).toEqual(["agy", "agy"]);
+  expect(texts(box.render())).toContain("Start Antigravity in");
+  box.turn(1);
+  expect(started(box, "/code/shop")).toBe("claude");
+  box.turn(-1); box.turn(-1);
+  expect(started(box, "/code/shop")).toBe("codex --no-daemon");
+  expect(started(box, "/code/shop", { cmd: true })).toBeUndefined(); // a shell
+  started(box, "new"); await settle();
+  expect([world.ran[0][0], world.ran[0][1].argv.join(" ")]).toEqual(["space.new", "codex --no-daemon"]);
+});
+
+test("Tab is bound once, and only inside a box", async () => {
+  const box = await launcher();
+  await launcher();
+  expect(bindings.map((b) => [b.keystroke, b.context])).toEqual([["tab", "KitePick"], ["shift-tab", "KitePick"]]);
+  const press = (box, keystroke) => box.render().does[bindings.find((b) => b.keystroke === keystroke).action]({}, cx);
+  box.at = box.items().findIndex((i) => i.id === "/code/shop");
+  press(box, "tab");
+  expect(box.agent).toBe("antigravity");
+  press(box, "shift-tab");
+  expect(box.agent).toBe("codex");
+  thread("t1", ONE); thread("t2", TWO);
+  const recent = new Recent(cx);
+  press(recent, "tab");
+  expect(recent.at).toBe(1); // where there is nothing to choose, the next row
+});
+
+test("a session is picked up by the agent it was made with, whatever Tab says", async () => {
+  const box = await launcher();
+  box.turn(1);
+  expect(["s1", "s2", "s3"].map((id) => started(box, id))).toEqual(["codex --no-daemon resume s1", "agy --conversation s2", "claude --resume s3"]);
+  expect(["s1", "s2"].map((id) => shown(box, id)[0])).toEqual(["<codex.svg>", "<antigravity.svg>"]);
+});
+
+test("with one agent the box is as plain as before", async () => {
+  world.known = [ONE, { ...TWO, installed: false }];
+  const box = await launcher();
+  expect(texts(box.render())).toContain("Start Claude Code in");
+  expect(texts(box.render()).join(" ")).not.toMatch(/another agent|codex|<claude/);
+  expect(box.items().filter((i) => i.kind === "session").map((s) => s.id)).toEqual(["s3"]); // the others can't be picked up here
+});
+
+test("asking is skipped only when that is switched on, and by each agent for itself", async () => {
+  thread("t1", TWO); thread("t2", ONE);
+  world.terminals[0].foreground.argv = ["codex", "--dangerously-bypass-approvals-and-sandbox"];
+  const box = await launcher();
+  expect(["/code/shop", "/code/blog"].map((id) => started(box, id))).toEqual(["codex --no-daemon", "claude"]);
+  world.options = { skips: true };
+  expect(["/code/shop", "/code/blog"].map((id) => started(box, id))).toEqual(["codex --no-daemon --dangerously-bypass-approvals-and-sandbox", "claude"]);
+  world.terminals = [];
+  expect(started(box, "s1")).toBe("codex --no-daemon --dangerously-bypass-approvals-and-sandbox resume s1"); // remembered
+});
+
+test("the list tells the agents apart once there are two, and a card's plus goes on with the last", async () => {
+  await reread(); await settle();
+  thread("t1", ONE, { title: "Write the notes", since: Date.now() - 9000 });
+  const list = new List(cx);
+  expect(texts(find(list.render(cx), "row-t1"))).not.toContain("<claude.svg>");
+  thread("t2", TWO, { title: "⠙ Fix the queue | shop", since: Date.now() - 4000 });
+  thread("t3", THREE, { space: "sp2" });
+  const page = list.render(cx);
+  expect(["t1", "t2", "t3"].map((id) => texts(find(page, `row-${id}`)).filter((x) => /claude|codex|anti/.test(x)))).toEqual([["<claude.svg>"], ["<codex.svg>"], ["<antigravity.svg>"]]);
+  expect(texts(find(page, "row-t2"))).toContain("Fix the queue");
+  expect(["sp1", "sp2"].map((id) => find(page, `space-new-${id}`).tip)).toEqual(["New Codex session in sp1", "New Antigravity session in sp2"]);
+  find(page, "space-new-sp1").on.on_click({}, { stop_propagation() {} });
+  expect(world.ran.at(-1)).toEqual(["tab.new", { space: "sp1", folder: "/code/shop", argv: ["codex", "--no-daemon"] }]);
+});
+
+test("the rings follow the thread in front", async () => {
+  await reread(); await settle();
+  thread("t1", ONE); thread("t2", TWO); thread("t3", THREE);
+  const wk = (percent) => ({ at: Date.now(), meters: [{ label: "wk", percent, resets: Date.now() + 9e7 }] });
+  world.peek = { threads: {}, quota: { claude: wk(11), codex: wk(22) } };
+  await store.refresh();
+  const foot = new Foot(cx), rows = store.rows(), ring = () => { const g = find(foot.render(cx), "gauge-quota-wk"); return [...texts(g), g.tip.split(" · ")[0]]; };
+  const visit = (id) => { store.visit(rows.find((r) => r.id === id)); return ring(); };
+  expect(visit("t2")).toEqual(["22", "<codex.svg>", "Week", "Codex"]);
+  expect(visit("t3")).toEqual(["22", "<codex.svg>", "Week", "Codex"]); // agy tells none: whose it is stands beside it
+  expect(visit("t1")).toEqual(["11", "<claude.svg>", "Week", "Claude Code"]);
+  store.visit({ id: "tab:x", program: { key: "shell" } });
+  expect(ring()[0]).toBe("11");
+});
+
+test("the card doesn't pass off an old answer as one to the new question", async () => {
+  await reread(); await settle();
+  thread("t1", TWO, { since: Date.now() - 5000 });
+  const card = async (more) => {
+    world.peek = { threads: { t1: { sig: "s", session: "s1", crew: [], repo: { name: "shop", path: "/code/shop" }, prompt: "Fix it", answer: "All read.", model: "gpt-6.3-astra", context: 31000, ...more } }, quota: {} };
+    await store.refresh();
+    store.look("t1");
+    return texts(new Card().render());
+  };
+  expect(await card({ unanswered: false })).toEqual(expect.arrayContaining(["GPT-6.3 Astra", "31k context", "just now", "You asked: Fix it"]));
+  expect(await card({ unanswered: false })).not.toContain("No answer yet. Before that it said:");
+  expect(await card({ unanswered: true })).toContain("No answer yet. Before that it said:");
+  store.look(null);
+});

@@ -6,14 +6,15 @@ import { ScrollHandle, h_flex, v_flex } from "gpui-base";
 import { checking, layoutOptions, openOverlay, panes, run, setAgentOrder, settings, spaces, theme, window } from "herdr";
 import { own } from "./id.js";
 import { BAND } from "./kites.js";
-import { claude, newSpace, openLauncher } from "./launch.js";
+import { mixed } from "./agents.js";
+import { beginner, newSpace, openLauncher } from "./launch.js";
 import { rest, unrest } from "./look.js";
 import { Once } from "./motion.js";
 import { folding, gapAt, landing } from "./order.js";
 import { happened, states, toneOf } from "./signals.js";
-import { HEAVY, age, apart, arrange, bySpace, fit, hold, nextUp, tally, tokens, whole } from "./threads.js";
+import { age, apart, arrange, bySpace, fit, heavy, hold, nextUp, tally, tokens, whole } from "./threads.js";
 import { announce, awake, clear, facts, failure, informed, pointer, rows } from "./store.js";
-import { DISPLAY, EDGE, GUTTER, MONO, TITLE, alpha, button, chosen, go, icon, keyFor, mark, painted, paper, picture, recall, remember, shortcut, showSidebar, spaceKite, touched, zoom } from "./ui.js";
+import { DISPLAY, EDGE, GUTTER, MONO, TITLE, alpha, badge, button, chosen, go, icon, keyFor, mark, painted, paper, picture, recall, remember, shortcut, showSidebar, spaceKite, touched, zoom } from "./ui.js";
 
 const REST = 2500; // the list re-sorts once the pointer has rested this long
 const GAP = 8; // between two cards
@@ -40,12 +41,6 @@ const stop = (_e, cx) => cx.stop_propagation();
 const small = (t, id, name, tip, act, size = 24) => h_flex().id(id).size(size).rounded(7).flex_none().items_center().justify_center().cursor_pointer().text_color(t.dim)
   .hover((s) => s.bg(touched(t)).text_color(t.foreground)).tooltip(tip)
   .on_mouse_down("left", stop).on_click((_e, cx) => { cx.stop_propagation(); act(cx); }).child(icon(name, size > 22 ? 15 : 13));
-
-// Claude in a new tab of this space, where its first terminal works.
-function begin(space) {
-  const near = panes().find((p) => p.cwd && space.tabs.some((tab) => tab.id === p.tab));
-  run("tab.new", { space: space.id, folder: near?.cwd ?? space.folder, argv: claude() });
-}
 
 const fold = (id, open, all) => remember("folded", folding(spaces(), recall("folded", []), id, open, all));
 
@@ -209,6 +204,7 @@ export class List {
             .text_color(old && !r.focused ? t.dim : t.foreground)
             .when(big || r.focused, (el) => el.font_family(TITLE))
             .child(r.title))
+          .when(this.mixed && r.state !== "shell", (el) => el.child(div().id(`agent-${r.id}`).flex_none().opacity(old ? 0.5 : 0.85).tooltip(r.program.name).child(badge(t, r.program, 12))))
           .child(h_flex().min_w(26).h(18).flex_none().justify_end().items_center().text_size(11).text_color(t.dim)
             .when(over, (el) => el.mr(-4)
               .when(r.state === "asks", (el) => el.child(small(t, `clear-${r.id}`, "check", "Clear until it answers again", (cx) => { this.held = null; clear(r); cx.notify(); }, 22)))
@@ -228,8 +224,8 @@ export class List {
 
   // What a row links to, and its context once that is long. The rest is in the quick look.
   meta(t, r, bySpace) {
-    const heavy = r.context !== null && r.context >= HEAVY;
-    if (bySpace && !r.links.length && !heavy && !r.crew.length) return null;
+    const long = heavy(r);
+    if (bySpace && !r.links.length && !long && !r.crew.length) return null;
     return h_flex().h(17).gap(8).items_center().text_size(11.5).text_color(t.dim).overflow_hidden()
       .when(!bySpace, (el) => el.child(div().min_w(0).truncate().child(r.spaceName ?? "")))
       .when(r.crew.length > 0, (el) => el.child(div().id(`crew-${r.id}`).flex_none().tooltip(r.crew.map((c) => c.name).join(" · ")).child(`${r.crew.length} ${r.crew.length === 1 ? "sub-agent" : "sub-agents"}`)))
@@ -237,7 +233,7 @@ export class List {
         .hover((s) => s.text_color(t.foreground)).tooltip(l.url)
         .on_mouse_down("left", stop)
         .on_click((_e, cx) => { cx.stop_propagation(); cx.open_url(l.url); }).child(l.label)))
-      .when(heavy, (el) => el.child(div().id(`ctx-${r.id}`).flex_none().text_color(t.muted).tooltip("A long context: about where you usually compact").child(`${tokens(r.context)} context`)));
+      .when(long, (el) => el.child(div().id(`ctx-${r.id}`).flex_none().text_color(t.muted).tooltip("A long context: about where you usually compact").child(`${tokens(r.context)} context`)));
   }
 
   headline(t, all) {
@@ -280,13 +276,14 @@ export class List {
     const key = s.index <= 9 ? keyFor(`space.select:${s.index}`) : "";
     const fresh = all.some((r) => r.state === "blocked" || (r.state === "asks" && r.unseen));
     const inside = [["asks", n.needs, fresh], ["finished", n.finished, true], ["working", n.working + n.background, true]].filter(([, count]) => count);
+    const next = open ? beginner(s, all) : null;
     const number = (count, color) => div().flex_none().text_size(12).text_color(color).child(String(count));
     return this.header(`space-${s.id}`, !open, [
       h_flex().id(`space-name-${s.id}`).flex_1().min_w(0).h_full().gap(8).items_center()
         .when(!lifted, (el) => el.tooltip(`${key ? `${key} goes here · ` : ""}drag to move · ⌥-click ${open ? "folds" : "opens"} all`))
         .child(spaceKite(s.id, LEAD))
         .child(this.name(t, s)),
-      open ? small(t, `space-new-${s.id}`, "plus", `New session in ${whole(s.name, this.more[s.id])}`, () => begin(s))
+      open ? small(t, `space-new-${s.id}`, "plus", `New ${next.name} session in ${whole(s.name, this.more[s.id])}`, next.begin)
         : h_flex().gap(9).flex_none().items_center().pr(2)
           .children(inside.map(([state, count, unseen]) => h_flex().gap(3).items_center().child(mark(t, { state, unseen }, paper(t))).when(count > 1, (el) => el.child(number(count, t.muted)))))
           .when(inside.length === 0, (el) => el.child(number(all.length, t.dim))),
@@ -376,6 +373,7 @@ export class List {
     const t = theme();
     const all = rows();
     this.notice(cx, all);
+    this.mixed = mixed(all);
     const error = failure();
     const roomy = all.filter((r) => BIG.includes(r.state)).length <= FEW;
     const items = [div().h(8).flex_none()]; // room above the first card that scrolls with it: the soft edge lies over what is at the top
@@ -415,7 +413,7 @@ export class List {
           })
           .children(all.length ? items : [])
           .when(all.length === 0, (el) => el.child(v_flex().px(2).pt(8).gap(10).items_start()
-            .child(div().text_size(12.5).line_height("18px").text_color(t.muted).whitespace_normal().child("No sessions yet. Pick a folder and Claude starts there."))
+            .child(div().text_size(12.5).line_height("18px").text_color(t.muted).whitespace_normal().child("No sessions yet. Pick a folder and an agent starts there."))
             .child(button(t, "side-first", "plus", "Start or resume a session", openLauncher, { label: "Start a session" })))))
         .child(fade("top", 8).top(0)).child(fade("bottom", 16).bottom(0)))
       .when(lifted && !byState, (el) => el.child(this.hand(t, this.target())));

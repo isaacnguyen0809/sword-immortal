@@ -27,6 +27,8 @@ export const touched = (t) => alpha(t.foreground, 0.06);
 export const zoom = () => settings().zoom ?? 1;
 export const icon = (name, size) => svg(`mods/${ID}/icons/${name}.svg`).size(size).flex_none();
 const stop = (_e, cx) => cx.stop_propagation();
+/** The sign of an agent, as Herdr's own menus draw it. */
+export const badge = (t, program, size) => (!program?.icon ? icon("terminal", size).text_color(t.dim) : program.tint ? svg(program.icon).size(size).flex_none().text_color(t.muted) : image(program.icon).size(size).flex_none());
 // Every step of a turning ring draws the whole window again, nine times a second: behind another app it stands still.
 const ring = (t, size) => icon("spinner", size).text_color(t.working).when(window()?.active !== false, (el) => el.spin(1100));
 

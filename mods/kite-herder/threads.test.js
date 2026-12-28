@@ -1,6 +1,6 @@
 // bun test threads.test.js
 import { describe, expect, test } from "bun:test";
-import { DAY, HOUR, MIN, age, apart, arrange, bySpace, clean, fit, hold, matcher, modelName, news, nextUp, once, pace, recents, rowsFrom, tally, tokens, visited, whole } from "./threads.js";
+import { DAY, HOUR, MIN, age, apart, arrange, bySpace, clean, fit, heavy, hold, matcher, modelName, news, nextUp, once, pace, recents, rowsFrom, tally, tokens, visited, whole } from "./threads.js";
 
 const now = 1_800_000_000_000;
 const claude = { key: "claude", name: "Claude Code", agent: true };
@@ -11,7 +11,7 @@ const world = (list, extra = {}) => {
     if (!tabs.some((t) => t.id === tab)) tabs.push({ id: tab, index: tabs.length + 1, name: x.tabName ?? String(tabs.length + 1), named: Boolean(x.tabName), changed_at: null });
     terminals.push({ address: id, state: "live", parent: x.parent ?? null, title: x.title ?? id, cwd: "/code/shop", report: x.report, status: x.status, program: x.program ?? claude });
     panes.push({ pane, terminal: id, tab, title: x.title ?? id, cwd: "/code/shop", branch: "main", focused: Boolean(x.focused), program: x.program ?? claude });
-    if (x.status) agents.push({ address: id, pane, tab, space: "s1", space_name: "shop", status: x.status, since: now - (x.ago ?? MIN), seq: 5, title: x.title ?? id, pane_name: null, program: claude, focused: Boolean(x.focused) });
+    if (x.status) agents.push({ address: id, pane, tab, space: "s1", space_name: "shop", status: x.status, since: now - (x.ago ?? MIN), seq: 5, title: x.title ?? id, pane_name: null, program: x.program ?? claude, focused: Boolean(x.focused) });
     if (x.facts) facts[id] = { mark: now - (x.ago ?? MIN), session: `s-${id}`, at: now - (x.ago ?? MIN), repo: { name: "shop", path: "/code/shop" }, ...x.facts };
   });
   return { agents, terminals, panes, spaces: [{ id: "s1", name: "shop", tabs }], facts, cleared: {}, now, ...extra };
@@ -58,6 +58,20 @@ describe("titles", () => {
     expect(title({ title: "~/code/shop" })).toBe("New session");
     expect(title({ title: "x", tabName: "Release" })).toBe("Release");
     expect(clean("⠂ [WIP] Vẽ lại bản đồ")).toBe("[WIP] Vẽ lại bản đồ");
+    // Codex writes the folder behind the name, or alone while there is none. Antigravity leaves its title empty and reports the name.
+    const codex = { key: "codex", name: "Codex", agent: true };
+    expect(title({ program: codex, title: "⠙ Fix the queue | shop" })).toBe("Fix the queue");
+    expect(title({ program: codex, title: "⠙ Fix a | b... | shop", facts: { title: "Fix a | b and more" } })).toBe("Fix a | b and more");
+    expect([title({ program: codex, title: "⠸ shop" }), title({ program: codex, title: "shop", facts: { prompt: "read the notes" } })]).toEqual(["New session", "read the notes"]);
+    expect(title({ title: "✳ shop" })).toBe("shop"); // Claude writes only what you called it
+    expect(title({ title: "", report: { app: "antigravity", title: "Draw the map" }, facts: { prompt: "draw" } })).toBe("Draw the map");
+  });
+  test("a thread at work says what it does, if its agent tells", () => {
+    const text = (x) => rowsFrom(world([{ status: "working", ...x }]))[0].text;
+    expect([text({ report: { msg: "Running 24 tests" }, facts: { doing: "x" } }), text({ facts: { doing: "I'll look at the queue first." } }), text({})]).toEqual(["Running 24 tests", "I'll look at the queue first.", "Working"]);
+    const w = world([{ status: "working", facts: { doing: "The turn before" } }]);
+    w.facts.t1.mark = 1;
+    expect(rowsFrom(w)[0].text).toBe("Working");
   });
   test("a tab without agents gets one row", () => {
     const rows = rowsFrom(world([{ program: { name: "zsh", shell: true }, title: "me@mac:~" }, { status: "idle", tab: "tab9" }, { tab: "tab9", program: { name: "zsh", shell: true } }]));
@@ -140,7 +154,10 @@ test("short forms", () => {
   expect(fit("short", 30)).toBe("short");
   expect(pace({ label: "wk", resets: now + 7 * DAY * 0.25 }, now)).toBeCloseTo(0.75);
   expect(pace({ label: "5h", resets: now + HOUR }, now)).toBeCloseTo(0.8);
-  expect(["claude-opus-5-6", "claude-opus-5-6[1m]", "claude-haiku-4-5-20251001", "claude-fable-5", "gpt-5"].map(modelName)).toEqual(["Opus 5.6", "Opus 5.6", "Haiku 4.5", "Fable 5", null]);
+  expect(pace({ label: "30d", resets: now + 15 * DAY, length: 30 * DAY }, now)).toBeCloseTo(0.5);
+  expect(["claude-opus-5-6", "claude-opus-5-6[1m]", "claude-haiku-4-5-20251001", "claude-fable-5"].map(modelName)).toEqual(["Opus 5.6", "Opus 5.6", "Haiku 4.5", "Fable 5"]);
+  expect(["gpt-5", "gpt-6.3-astra", "gemini-4-neon-high", "claude-sonnet-5-5-medium", "o9", "", undefined].map(modelName)).toEqual(["GPT-5", "GPT-6.3 Astra", "Gemini 4 Neon", "Sonnet 5.5", "O9", null, null]);
+  expect([[299_999, null], [300_000, null], [180_000, 258_400], [200_000, 258_400], [null, 258_400]].map(([context, window]) => heavy({ context, window }))).toEqual([false, true, false, true, false]);
 });
 
 test("what takes long is worked out only once, and never piles up", () => {

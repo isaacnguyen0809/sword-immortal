@@ -3,12 +3,13 @@
 
 import { div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
+import { mixed } from "./agents.js";
 import { own } from "./id.js";
 import { pigment } from "./kites.js";
 import { Pick, box } from "./pick.js";
 import { kites, rows, visits } from "./store.js";
 import { age, matcher, recents } from "./threads.js";
-import { TITLE, art, go, keyFor, kite, picture, spaceKey } from "./ui.js";
+import { TITLE, art, badge, go, keyFor, kite, picture, spaceKey } from "./ui.js";
 
 export const openRecent = () => box("recent", Math.min(590, 184 + 34 * Math.max(3, rows().length)));
 
@@ -22,8 +23,9 @@ export class Recent extends Pick {
   }
 
   items() {
-    const match = matcher(this.filter);
-    return recents(rows(), visits()).filter((r) => match(r.title, r.spaceName, r.repo, r.branch, r.prompt, r.text));
+    const match = matcher(this.filter), all = rows();
+    this.mixed = mixed(all);
+    return recents(all, visits()).filter((r) => match(r.title, r.spaceName, r.repo, r.branch, r.prompt, r.text, this.mixed ? r.program?.name : ""));
   }
 
   first(items) { return items.length > 1 && items[0].focused ? 1 : 0; }
@@ -37,6 +39,7 @@ export class Recent extends Pick {
       div().flex_none().max_w(330).truncate().text_size(13).font_family(TITLE).text_color(t.foreground).child(r.title),
       div().flex_1().min_w(0).truncate().text_size(12).text_color(t.dim).child(r.text ?? ""),
       div().flex_none().max_w(130).truncate().text_size(12).text_color(t.muted).child(r.spaceName),
+      ...(this.mixed ? [h_flex().w(13).flex_none().justify_center().when(r.state !== "shell", (el) => el.child(badge(t, r.program, 13)))] : []),
       div().w(30).flex_none().text_right().text_size(11).text_color(t.dim).child(r.focused ? "here" : r.since ? age(now - r.since) : ""),
     ];
   }

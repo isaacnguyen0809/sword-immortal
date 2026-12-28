@@ -18,7 +18,9 @@ export class Card {
     const t = theme();
     const r = rows().find((r) => r.id === looked());
     if (!r) return div();
-    const facts = [r.branch, modelName(r.model), r.context !== null ? `${tokens(r.context)} context` : null, r.since ? `${age(Date.now() - r.since)} ago` : null].filter(Boolean);
+    const since = r.since ? age(Date.now() - r.since) : null;
+    const facts = [r.branch, modelName(r.model), r.context !== null ? `${tokens(r.context)} context` : null, since && (since === "now" ? "just now" : `${since} ago`)].filter(Boolean);
+    const small = (text) => div().w_full().text_size(12).line_height("18px").text_color(t.muted).whitespace_normal().child(text);
     // As tall as the answer: the overlay around it is clear.
     return v_flex().id("card").w_full().max_h(620).rounded(12).bg(t.popover).border(1).border_color(t.input).shadow_lg().overflow_hidden()
       .on_hover((over, cx) => {
@@ -36,9 +38,9 @@ export class Card {
           .children(facts.map((f) => div().font_family(MONO).text_size(10.5).child(f)))
           .children(r.links.map((l) => div().id(`card-${l.label}`).font_family(MONO).text_size(10.5).text_color(t.accent).cursor_pointer().tooltip(l.url).on_click((_e, cx) => cx.open_url(l.url)).child(l.label)))))
       .child(v_flex().id("card-body").max_h(544).px(18).pt(12).pb(18).gap(12).overflow_y_scrollbar().mode("hover")
-        .when(Boolean(r.prompt), (el) => el.child(div().w_full().text_size(12).line_height("18px").text_color(t.muted).whitespace_normal()
-          .child(`You asked: ${fit(r.prompt.replace(/\s+/g, " "), 220)}`)))
-        .child(div().w_full().text_size(13).line_height("20px").text_color(t.foreground)
+        .when(Boolean(r.prompt), (el) => el.child(small(`You asked: ${fit(r.prompt.replace(/\s+/g, " "), 220)}`)))
+        .when(r.unanswered && Boolean(r.answer), (el) => el.child(small("No answer yet. Before that it said:")))
+        .child(div().w_full().text_size(13).line_height("20px").text_color(r.unanswered ? t.muted : t.foreground)
           .child(TextView.markdown(`answer-${r.id}-${r.key}`, r.answer ?? "").raw_html(false).selectable(true))));
   }
 }

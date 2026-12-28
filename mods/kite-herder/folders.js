@@ -33,6 +33,14 @@ export function nameFor(folder, spaces, roots) {
   return `${own} ${n}`;
 }
 
+/** The agent used last in a folder, else in the checkout it is in. Without a folder: the one used last at all. */
+export function lastIn(folder, worked, roots) {
+  const latest = (list) => list.reduce((a, b) => (a && a.at >= b.at ? a : b), null)?.agent ?? null;
+  if (folder === null) return latest(worked);
+  const root = rootOf(folder, roots);
+  return latest(worked.filter((f) => f.path === folder)) ?? (root && latest(worked.filter((f) => rootOf(f.path, roots) === root)));
+}
+
 /** Where you worked lately. For a typed name every other project folder too, and those it begins come first. */
 export function offer(lately, others, filter) {
   const typed = fold(filter.trim());

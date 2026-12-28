@@ -1,10 +1,16 @@
 import { expect, test } from "bun:test";
-import { homeOf, nameFor, offer, rootOf } from "./folders.js";
+import { homeOf, lastIn, nameFor, offer, rootOf } from "./folders.js";
 
 const space = (id, tabs, more = {}) => ({ id, name: id, machine: null, active: false, tabs: tabs.map((id) => ({ id })), ...more });
 const pane = (tab, cwd) => ({ tab, cwd });
 const roots = new Set(["/dev/shop", "/dev/blog", "/dev/shop-old", "/dev/blog/themes/plain"]);
 const at = (folder, panes, spaces) => homeOf(folder, panes, spaces, roots)?.id ?? null;
+
+test("the agent used last in a folder, then in its checkout, then anywhere", () => {
+  const worked = [["/dev/shop", 5, "claude"], ["/dev/shop/api", 9, "codex"], ["/dev/blog", 7, "antigravity"], ["/notes", 12, "claude"]].map(([path, at, agent]) => ({ path, at, agent }));
+  expect(["/dev/shop", "/dev/shop/web", "/dev/blog/css", "/dev/elsewhere", null].map((f) => lastIn(f, worked, roots))).toEqual(["claude", "codex", "antigravity", null, "claude"]);
+  expect(lastIn(null, [], roots)).toBe(null);
+});
 
 test("a folder belongs to the nearest checkout around it", () => {
   expect(["/dev/shop", "/dev/shop/api/src", "/dev/shopping", "/dev", "/", "", "/dev/blog/themes", "/dev/blog/themes/plain/css"].map((f) => rootOf(f, roots)))

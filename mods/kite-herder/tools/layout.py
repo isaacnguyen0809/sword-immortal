@@ -25,7 +25,7 @@ root={"id":"root","type":"column","title":"Kite Herder","preview":"layouts/kite-
   "flutes":{"kind":"switch","label":"Flutes","description":"A bamboo note, one for each space, when a thread needs you.","default":True},
   "group":{"kind":"choice","label":"Group threads by","description":"The space they run in, or what needs you first.","default":"space","choices":[{"value":"space","label":"Space"},{"value":"state","label":"State"}]},
   "quick_look":{"kind":"switch","label":"Quick look","description":"Rest on a thread or its kite to read the last answer.","default":True},
-  "skips":{"kind":"switch","label":"Skip permission prompts","description":"New sessions start with --dangerously-skip-permissions when most of your running ones do.","default":False},
+  "skips":{"kind":"switch","label":"Skip permission prompts","description":"A new session never asks when most of your running ones of the same agent don't. Codex then runs without its sandbox too.","default":False},
   "pane_gaps":gaps},
  "children":[
   {"id":"sky","type":"block","size":{"px":round(SKY,4)},"window_drag":True,"content":part("sky")},

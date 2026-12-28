@@ -103,7 +103,7 @@
     "skips": {
       "kind": "switch",
       "label": "Skip permission prompts",
-      "description": "New sessions start with --dangerously-skip-permissions when most of your running ones do.",
+      "description": "A new session never asks when most of your running ones of the same agent don't. Codex then runs without its sandbox too.",
       "default": false
     },
     "pane_gaps": {

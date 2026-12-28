@@ -2,7 +2,7 @@
   "place": "none",
   "title": "Kite Herder",
   "palette": [
-    { "title": "Start or resume a session", "command": "kite-herder.launch", "group": "Kite Herder", "words": "new claude repo folder resume" },
+    { "title": "Start or resume a session", "command": "kite-herder.launch", "group": "Kite Herder", "words": "new agent claude codex antigravity repo folder resume" },
     { "title": "New workspace in a folder", "command": "kite-herder.workspace", "group": "Kite Herder", "words": "space project folder add create open" },
     { "title": "Recent threads", "command": "kite-herder.recent", "group": "Kite Herder", "words": "switch back previous last session go to" },
     { "title": "Next thread that needs you", "command": "kite-herder.next", "group": "Kite Herder", "words": "waiting finished inbox" },

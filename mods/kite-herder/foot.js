@@ -1,14 +1,16 @@
-// The foot: what is left of Claude's quota and of this Mac, on a card over the lotus pond.
+// The foot: what is left of an agent's quota and of this Mac, on a card over the lotus pond.
 // Every gauge is grey while all is well, so a color there means something.
 
 import { Background, PathBuilder, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
 import { checking, run, theme, window } from "herdr";
+import { whose } from "./agents.js";
+import { installed } from "./launch.js";
 import { POND, Pond } from "./pond.js";
-import { follow, gauged, python, quota, weather } from "./store.js";
+import { follow, front, gauged, python, quota, weather } from "./store.js";
 import { pace } from "./threads.js";
 import { gauges, rate, traffic } from "./vitals.js";
-import { EDGE, GUTTER, TITLE, alpha, icon, painted, paper, shortcut, touched, zoom } from "./ui.js";
+import { EDGE, GUTTER, TITLE, alpha, badge, icon, painted, paper, shortcut, touched, zoom } from "./ui.js";
 
 const EVERY = 5000; // while the window shows
 const WHO = 30000, STORM = 10000; // how often to ask which programs use the most, and while it storms
@@ -21,8 +23,8 @@ const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const when = (ms) => { const d = new Date(ms); return `${DAYS[d.getDay()]} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const called = (m) => (m.label === "wk" ? "Week" : m.label);
 
-/** The quota as gauges: amber once it goes faster than its window passes. */
-function plan(usage, now) {
+/** The quota as gauges: amber once it goes faster than its window passes. Where several agents are installed, each gauge says whose it is. */
+function plan(usage, now, agent) {
   if (usage === undefined) return unread("", "");
   const all = usage?.meters ?? [];
   const old = Boolean(usage) && now - usage.at > STALE;
@@ -30,8 +32,8 @@ function plan(usage, now) {
     const even = pace(m, now);
     const more = i === 1 ? all.slice(2).map((x) => `${called(x)}: ${x.percent}%`) : [];
     return {
-      id: `quota-${m.label}`, name: called(m), percent: m.percent, even, old, level: m.percent >= 90 ? 2 : even !== null && m.percent / 100 > even + 0.05 ? 1 : 0,
-      tip: [`${called(m)}: ${m.percent}% used`, even === null ? null : `${Math.round(even * 100)}% of the window has passed`, m.resets ? `resets ${when(m.resets)}` : null, ...more, old ? `as of ${when(usage.at)}` : null].filter(Boolean).join(" · "),
+      id: `quota-${m.label}`, agent, name: called(m), percent: m.percent, even, old, level: m.percent >= 90 ? 2 : even !== null && m.percent / 100 > even + 0.05 ? 1 : 0,
+      tip: [agent?.name, `${called(m)}: ${m.percent}% used`, even === null ? null : `${Math.round(even * 100)}% of the window has passed`, m.resets ? `resets ${when(m.resets)}` : null, ...more, old ? `as of ${when(usage.at)}` : null].filter(Boolean).join(" · "),
     };
   });
 }
@@ -56,6 +58,7 @@ export class Foot {
     this.asked = 0;
     this.busy = false;
     this.width = 320;
+    this.whose = null; // the agent whose quota shows
     this.pond = new Pond();
     if (checking()) return;
     follow(cx);
@@ -86,7 +89,7 @@ export class Foot {
     cx.notify();
   }
 
-  gauge(t, { id, name, percent, level, tip, even = null, old = false }) {
+  gauge(t, { id, name, percent, level, tip, even = null, old = false, agent = null }) {
     const color = old ? t.dim : [t.muted, t.blocked, t.ansi1][level]; // an old number warns of nothing
     return v_flex().id(`gauge-${id}`).w(48).gap(3).items_center().tooltip(tip)
       .child(div().relative().size(SIZE)
@@ -95,7 +98,7 @@ export class Foot {
         .when(even !== null, (el) => el.child(arc(even, t.input)))
         .when(percent !== null, (el) => el.child(arc(percent / 100, color)))
         .child(h_flex().absolute().left(0).top(0).size_full().items_center().justify_center().text_size(11).font_family(TITLE).text_color(old || level ? color : t.foreground).child(percent === null ? "" : String(percent))))
-      .child(div().text_size(10.5).line_height("13px").text_color(t.dim).child(name));
+      .child(h_flex().gap(3).items_center().text_size(10.5).line_height("13px").text_color(t.dim).when(Boolean(agent), (el) => el.child(badge(t, agent, 10))).child(name));
   }
 
   // The network on one line: what comes in, what goes out, and the VPN.
@@ -115,7 +118,9 @@ export class Foot {
 
   render(cx) {
     const t = theme();
-    const claude = plan(quota(), Date.now());
+    const all = quota();
+    this.whose = whose(all, front(), this.whose);
+    const spent = plan(all && (all[this.whose] ?? null), Date.now(), installed().length > 1 ? installed().find((a) => a.key === this.whose) : null);
     const mac = this.pair[1] ? gauges(...this.pair, this.top) : unread("CPU", "Memory", "Disk");
     return div().id("foot").relative().size_full().overflow_hidden()
       .on_size_change((size, cx) => { this.width = size.width / zoom(); cx.notify(); })
@@ -125,8 +130,8 @@ export class Foot {
       .when(painted() && this.width < SHORE, (el) => el.child(globalThis.window.paint_path(PathBuilder.fill().add_polygon([[0, 0], [60, 0], [60, POND], [0, POND]], true).build(), Background.linear_gradient(90, alpha(t.chrome, 0), t.chrome)).absolute().right(0).bottom(0).w(60).h(POND)))
       .child(v_flex().absolute().left(EDGE).right(GUTTER).top(6).pt(9).px(6).pb(4).gap(5).rounded(12).bg(paper(t))
         .child(h_flex().items_center().justify_between()
-          .children(claude.map((g) => this.gauge(t, g)))
-          .when(claude.length > 0, (el) => el.child(div().w(1).h(30).mb(12).flex_none().bg(t.border)))
+          .children(spent.map((g) => this.gauge(t, g)))
+          .when(spent.length > 0, (el) => el.child(div().w(1).h(30).mb(12).flex_none().bg(t.border)))
           .children(mac.map((g) => this.gauge(t, g))))
         .child(this.network(t)));
   }

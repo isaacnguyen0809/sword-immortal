@@ -105,6 +105,8 @@ def program(path):
     app = re.search(r"/([^/]+)\.app/", path)
     if "/claude/versions/" in path or path.endswith("/claude"):
         return "Claude Code"
+    if path.endswith(("/codex", "/agy")) and not app:
+        return {"codex": "Codex", "agy": "Antigravity"}[os.path.basename(path)]
     if "com.apple.Virtualization" in path:
         return "Virtual machine"
     return app[1] if app else os.path.basename(path) or path

@@ -18,7 +18,17 @@ export function box(part, height) {
   openOverlay({ mod: ID, kind: "dialog", frame: "none", width: 640, height, props: { part } });
 }
 
-/** What each box brings: items(), sections(items), row(t, item, lit, now), choose(item, { cmd, shift }), view(t, items, look), hints(), empty(items) with what to say over the list, or null. */
+let bound = false; // the keymap is the app's, so once is enough
+// Tab is the app's too: it moves the keyboard on before a key handler sees it. A binding of our own, deeper in, comes first.
+function bind(cx) {
+  if (bound) return;
+  bound = true;
+  try {
+    cx.bind_keys([{ keystroke: "tab", action: "kite_turn", context: "KitePick" }, { keystroke: "shift-tab", action: "kite_turn_back", context: "KitePick" }]);
+  } catch { /* the box works without it */ }
+}
+
+/** What each box brings: items(), sections(items), row(t, item, lit, now), choose(item, { cmd, shift }), view(t, items, look), hints(), and empty(items) with what to say over the list, or null. */
 export class Pick {
   constructor(cx, part, placeholder) {
     this.part = part;
@@ -32,6 +42,7 @@ export class Pick {
     this.input.on("submit", (e) => { const item = this.items()[this.at]; if (item) this.choose(item, { cmd: Boolean(e.secondary), shift: Boolean(e.shift) }); });
     this.input.focus();
     if (checking()) return;
+    bind(cx);
     shown = this;
     cx.timer.after(600, () => { if (shown === this) this.input.focus(); }); // what closed to open this can take the keyboard back
   }
@@ -40,6 +51,8 @@ export class Pick {
   leave() { closeOverlay(this.overlay); }
   again() { this.leave(); }
   first() { return 0; }
+  /** Tab, or back with shift: the next row, where a box has no better use for it. */
+  turn(by) { this.step(by); }
   step(by) {
     const n = this.items().length;
     if (n) this.at = (this.at + by + n) % n;
@@ -70,7 +83,9 @@ export class Pick {
     const note = this.empty(items);
     const moved = `${this.at}|${this.filter}`;
     if (moved !== this.moved) { this.moved = moved; this.scroll.scroll_to_item(this.at === 0 ? 0 : picked); }
-    return v_flex().id(this.part).track_focus(this.focus).size_full().rounded(12).border(1).border_color(t.input).bg(t.popover).shadow_lg()
+    return v_flex().id(this.part).key_context("KitePick").track_focus(this.focus).size_full().rounded(12).border(1).border_color(t.input).bg(t.popover).shadow_lg()
+      .on_action("kite_turn", (_e, cx) => { this.turn(1); cx.notify(); })
+      .on_action("kite_turn_back", (_e, cx) => { this.turn(-1); cx.notify(); })
       .on_key_down((e, cx) => {
         if (e.key === "down" || e.key === "up") { this.step(e.key === "down" ? 1 : -1); cx.stop_propagation(); cx.notify(); }
         else if (e.key === "escape") { cx.stop_propagation(); this.leave(); }

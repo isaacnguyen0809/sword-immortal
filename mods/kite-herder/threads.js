@@ -5,7 +5,9 @@ export const MIN = 60000;
 export const HOUR = 60 * MIN;
 export const DAY = 24 * HOUR;
 export const PARK_AFTER = DAY; // idle this long folds away
-export const HEAVY = 300000; // tokens: about where you start compacting by hand
+const HEAVY = 300000; // tokens: about where you start compacting by hand
+/** Whether a thread's context is long: that, or most of what fits when less does. */
+export const heavy = (r) => r.context !== null && r.context >= Math.min(HEAVY, (r.window ?? Infinity) * 0.75);
 
 export const GROUPS = [
   ["needs", "Needs you"],
@@ -34,6 +36,13 @@ export function once(f, most = 500) {
 // A title without the status mark programs put in front of it (the shipped lists' rule).
 export const clean = once((s) => (s ?? "").replace(/^(?:\[ [!.] \] |[✋⏳]\uFE0F?(?=\s)|(?!(?:\p{Emoji}\uFE0F|[#*]\u20E3))[^\p{L}\p{N}\p{Ps}\p{Pi}\p{Emoji_Presentation}])+/u, "").trim());
 const looksLikeFolder = once((raw) => /^[~/]/.test((raw ?? "").replace(/^[^\p{L}\p{N}~/]+/u, "")));
+
+// What a terminal's title says about the work. Codex writes the folder behind that, or alone while the work has no name.
+function named(raw, program, folder) {
+  const title = clean(raw);
+  if (program?.key !== "codex") return title;
+  return title === folder ? "" : title.endsWith(` | ${folder}`) ? title.slice(0, -folder.length - 3) : title;
+}
 
 // Whether a terminal title names the work, rather than the program, folder or host.
 function telling(raw, program, address) {
@@ -64,7 +73,7 @@ const KINDS = { permission: "Waiting for your permission", question: "Has a ques
 
 function textOf(state, facts, report) {
   if (state === "blocked") return oneLine(report?.msg) || KINDS[report?.kind] || "Waiting for you";
-  if (state === "working") return oneLine(report?.msg) || "Working";
+  if (state === "working") return oneLine(report?.msg) || facts?.doing || "Working";
   if (state === "background") return "Background job running";
   if (state === "asks") return facts.asks;
   return facts?.said || "";
@@ -115,16 +124,17 @@ export function rowsFrom({ agents, terminals, panes, spaces, facts, cleared, now
     const state = stateOf(a, known, fresh, cleared[a.address], now - since);
     const place = tabs.get(a.tab);
     const own = place?.tab.named && agentsIn.get(a.tab) === 1 ? place.tab.name : null;
-    const title = a.pane_name || own || (telling(a.title, a.program, a.address) ? clean(a.title) : oneLine(known?.prompt)) || "New session";
     const pane = cwd.get(a.address);
+    const said = clean(known?.title || t?.report?.title) || (telling(a.title, a.program, a.address) ? named(a.title, a.program, base(pane?.cwd ?? t?.cwd)) : "");
+    const title = a.pane_name || own || said || oneLine(known?.prompt) || "New session";
     rows.push({
       id: a.address, pane: a.pane, tab: a.tab, space: a.space, spaceName: whole(a.space_name, more[a.space]),
       title, state, since, focused: a.focused, unseen: a.status === "done",
       text: textOf(state, fresh || state === "idle" || state === "parked" ? known : null, t?.report),
       repo: known?.repo?.name ?? base(pane?.cwd ?? t?.cwd), path: known?.repo?.path ?? pane?.cwd ?? t?.cwd ?? null,
       cwd: pane?.cwd ?? t?.cwd ?? null, branch: pane?.branch ?? null,
-      links: known?.links ?? [], context: known?.context ?? null, model: known?.model ?? null,
-      prompt: known?.prompt ?? null, answer: known?.answer ?? null, key: answerKey(known), fresh,
+      links: known?.links ?? [], context: known?.context ?? null, window: known?.window ?? null, model: known?.model ?? null,
+      prompt: known?.prompt ?? null, answer: known?.answer ?? null, unanswered: Boolean(known?.unanswered), key: answerKey(known), fresh,
       program: a.program, helpers: under(a.address), crew: known?.crew ?? [],
     });
   }
@@ -144,7 +154,7 @@ export function rowsFrom({ agents, terminals, panes, spaces, facts, cleared, now
       id: `tab:${tab.id}`, pane: lead.pane, tab: tab.id, space: space.id, spaceName: whole(space.name, more[space.id]),
       title: tab.named ? tab.name : lead.program?.shell || !telling(lead.title, lead.program, lead.terminal) ? `${program ?? "Terminal"} in ${base(lead.cwd)}` : clean(lead.title),
       state: "shell", since: tab.changed_at ?? null, focused: inside.some((p) => p.focused), unseen: false,
-      text: "", repo: base(lead.cwd), path: lead.cwd, cwd: lead.cwd, branch: lead.branch, links: [], context: null, model: null,
+      text: "", repo: base(lead.cwd), path: lead.cwd, cwd: lead.cwd, branch: lead.branch, links: [], context: null, window: null, model: null,
       prompt: null, answer: null, key: null, program: lead.program, helpers: [], crew: [],
     });
   }
@@ -249,12 +259,14 @@ export function fit(text, max) {
 /** How much of a quota window has passed (0..1): what even use would have spent by now. */
 export function pace(meter, now) {
   if (!meter.resets) return null;
-  const length = /^(5h|session|se)/i.test(meter.label) ? 5 * HOUR : 7 * DAY;
+  const length = meter.length ?? (/^(5h|session|se)/i.test(meter.label) ? 5 * HOUR : 7 * DAY);
   return Math.max(0, Math.min(1, 1 - (meter.resets - now) / length));
 }
 
-/** "claude-opus-5-6[1m]" -> "Opus 5.6". */
+const EFFORT = /-(?:minimal|low|medium|high|xhigh|max)$/;
+/** "claude-opus-5-6[1m]" -> "Opus 5.6", "gpt-6.3-astra" -> "GPT-6.3 Astra", "gemini-4-neon-high" -> "Gemini 4 Neon". */
 export function modelName(id) {
   const m = /claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?(?!\d)/.exec(id ?? "");
-  return m ? `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}${m[3] ? `.${m[3]}` : ""}` : null;
+  if (m) return `${m[1][0].toUpperCase()}${m[1].slice(1)} ${m[2]}${m[3] ? `.${m[3]}` : ""}`;
+  return (id ?? "").replace(EFFORT, "").split("-").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ").replace(/^Gpt /, "GPT-") || null;
 }

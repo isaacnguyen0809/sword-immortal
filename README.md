@@ -98,7 +98,10 @@ From then on Herdr takes that file as yours and adds no new default shortcuts to
 Press `⇧⌘L` to go to another layout, then:
 
 ```sh
-cd ~/.config/herdr-app && rm -r mods/kite-herder layouts/kite-herder.json layouts/kite-herder.png themes/kite-herder-light.json themes/kite-herder-dark.json
+cd ~/.config/herdr-app &&
+  rm -r mods/kite-herder \
+    layouts/kite-herder.json layouts/kite-herder.png \
+    themes/kite-herder-light.json themes/kite-herder-dark.json
 ```
 
 The `layout:kite-herder` section in `keys.json` does nothing without the layout, so it can stay.

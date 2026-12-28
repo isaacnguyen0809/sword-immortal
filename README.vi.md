@@ -98,7 +98,10 @@ Từ lúc đó Herdr coi tệp này là của bạn và không tự thêm phím 
 Bấm `⇧⌘L` để chuyển sang giao diện khác, rồi chạy:
 
 ```sh
-cd ~/.config/herdr-app && rm -r mods/kite-herder layouts/kite-herder.json layouts/kite-herder.png themes/kite-herder-light.json themes/kite-herder-dark.json
+cd ~/.config/herdr-app &&
+  rm -r mods/kite-herder \
+    layouts/kite-herder.json layouts/kite-herder.png \
+    themes/kite-herder-light.json themes/kite-herder-dark.json
 ```
 
 Mục `layout:kite-herder` trong `keys.json` không còn tác dụng khi thiếu giao diện, nên có thể để nguyên.

@@ -97,7 +97,7 @@ Từ lúc đó Herdr coi tệp này là của bạn và không tự thêm phím 
 - Phần chữ lấy từ các tệp mà agent tự lưu. Nếu một bản cập nhật đổi các tệp đó, chữ của agent ấy có thể mất cho tới khi Kite Herder theo kịp. Diều vẫn còn.
 - Nếu bạn tự gõ `codex` trong terminal, chữ chỉ hiện khi tên và thư mục khớp đúng một phiên. Codex mở bằng `⌘K` thì không vướng chuyện này.
 - Mặt trời và mặt trăng đi theo đồng hồ của máy, nhưng mọc và lặn như ở Hà Nội.
-- Vòng quota là của agent có phiên đang ở phía trước. Codex tự lưu số của nó, Claude Code thì cần một mod tên `usage`, còn Antigravity không lưu. Không có số nào thì phần này tự ẩn.
+- Vòng quota là của agent có phiên đang ở phía trước. Codex tự lưu số của nó, Claude Code thì cần một mod tên `usage`, còn Antigravity không lưu. Khi agent phía trước không có số, vòng của agent khác vẫn hiện, kèm icon của agent đó. Không có số nào thì phần này tự ẩn.
 
 ## Gỡ
 

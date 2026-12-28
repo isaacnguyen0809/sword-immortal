@@ -97,7 +97,7 @@ From then on Herdr takes that file as yours and adds no new default shortcuts to
 - Those words come from files the agents keep for themselves. If an update changes them, the words of that agent can go missing until Kite Herder catches up. Its kites stay.
 - When you type `codex` in a terminal yourself, its words show only if its name and folder fit a single session. A Codex started with `⌘K` does not depend on that.
 - The sun and the moon follow your clock, but rise and set as they do in Hanoi.
-- The quota rings belong to the agent whose session is in front. Codex keeps its numbers itself, Claude Code only with a mod called `usage`, and Antigravity not at all. Without any numbers the rings stay hidden.
+- The quota rings belong to the agent whose session is in front. Codex keeps its numbers itself, Claude Code only with a mod called `usage`, and Antigravity not at all. While the one in front keeps none, another agent's rings stay, with its icon beside them. Without any numbers they are hidden.
 
 ## Remove
 

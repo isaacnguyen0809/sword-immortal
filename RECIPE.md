@@ -17,7 +17,7 @@ Below the sky are your terminals, a sidebar with a card for each space, and a lo
 - A row has at most two lines: the title with its age, and what the thread says or does; a long context, sub-agents and merge requests follow in small grey text.
 - Once the threads are of two or more agents, each row has its agent's icon before the age.
 - One column at the left holds the state: a filled `?` or `!` is new, an outlined one was seen, a green tick is finished, a ring is working, and an idle thread has no sign.
-- **Foot:** 186 px, with rings for the quota of the agent in front (Codex notes its own, Claude's needs a Claude Code mod called `usage`, Antigravity keeps none), CPU, memory and disk, then network and VPN on one line, over a lotus pond with a lantern for every session that answered today.
+- **Foot:** 186 px, with rings for the quota of the agent in front (Codex notes its own, Claude's needs a Claude Code mod called `usage`, Antigravity keeps none, and then another agent's stay with its icon), CPU, memory and disk, then network and VPN on one line, over a lotus pond with a lantern for every session that answered today.
 - **Header:** a 38 px strip over the terminal with the thread's kite, title and folder, its uncommitted files and a Files button.
 - **Panes:** 4 px apart by default, with 11 px corners, on the `chrome` color.
 - **Colors:** the themes `kite-herder-light` (`#FAF9FB`, text `#2B2838`, `chrome` `#E9E7EF`) and `kite-herder-dark` (`#171513`, text `#EAE3D5`, `chrome` `#0C0D0F`).

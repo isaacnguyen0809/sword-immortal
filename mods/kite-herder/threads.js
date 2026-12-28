@@ -61,7 +61,8 @@ export const answerKey = (facts) => (facts?.session && facts.at ? `${facts.sessi
 
 function stateOf(agent, facts, fresh, cleared, quietFor) {
   if (agent.status === "blocked" || agent.status === "working") return agent.status;
-  const open = fresh && facts?.asks && cleared !== answerKey(facts);
+  // You closed the question by writing back, also when you stopped it before it said a word.
+  const open = fresh && facts?.asks && !facts.unanswered && cleared !== answerKey(facts);
   if (open && quietFor < PARK_AFTER) return "asks";
   if (agent.status === "done") return "finished";
   // Its turn ended with a job still running: it carries on by itself.
@@ -76,7 +77,7 @@ function textOf(state, facts, report) {
   if (state === "working") return oneLine(report?.msg) || facts?.doing || "Working";
   if (state === "background") return "Background job running";
   if (state === "asks") return facts.asks;
-  return facts?.said || "";
+  return (!facts?.unanswered && facts?.said) || "";
 }
 
 /** What tells spaces of one name apart: `{ [id]: the folder it works in }`, for each where that isn't the name already. */

@@ -39,6 +39,10 @@ describe("state", () => {
     expect(states({ ...w, cleared: { t1: `s-t1:${now - MIN}` } })).toEqual(["idle"]);
     expect(states({ ...w, cleared: { t1: `s-t1:${now - HOUR}` } })).toEqual(["asks"]);
   });
+  test("writing back closes a question, also when you stop the thread before it says a word", () => {
+    const stopped = { asks: "Merge?", said: "Ready to merge.", unanswered: true };
+    expect(rowsFrom(world([{ status: "idle", facts: stopped }, { status: "done", facts: stopped }])).map((r) => [r.state, r.text])).toEqual([["idle", ""], ["finished", ""]]);
+  });
   test("facts from the turn before are not shown as this turn's", () => {
     const w = world([{ status: "done", ago: MIN, facts: { asks: "Old question?", said: "Old.", at: now - 3 * DAY } }]);
     w.facts.t1.mark = now - 3 * DAY;

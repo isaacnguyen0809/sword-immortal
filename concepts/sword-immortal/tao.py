@@ -22,7 +22,7 @@ ed("sky.js", ("import { land, reach,", "import { behind, land, reach,"), ("this.
 ed("side.js", ('picture(`egret-a-${settings().dark ? "dark" : "light"}`, 22, 14)', 'picture("co-1", 20, 20)'),
    ('n.needs === 1 ? "needs you" : "need you"', '"kiếm gọi bạn"'), ('[n.finished, "finished", t.done]', '[n.finished, "đã xong", t.done]'), ('"Nothing waiting"', '"Thanh tịnh"'),
    ("`${n.finished} finished`", "`${n.finished} đã xong`"), ("`${n.working} working`", "`${n.working} đang chạy`"), ("`${n.background} in background`", "`${n.background} chạy nền`"))
-ed("sky.js", ('const shade = night ? "#05070B" : "#2B2B58";', 'const shade = night ? "#05070B" : "#26343F";'), ("night ? 0.6 : 0.4), alpha(shade, 0.08)", "night ? 0.6 : 0.56), alpha(shade, night ? 0.08 : 0.2)"))  # trời giông ban ngày: xám chì, không tím
+ed("sky.js", ('const shade = night ? "#05070B" : "#2B2B58";', 'const shade = night ? "#05070B" : "#26343F";'), ("night ? 0.6 : 0.4), alpha(shade, 0.08)", "night ? 0.45 : 0.42), alpha(shade, night ? 0.06 : 0.12)"))  # trời giông ban ngày: xám chì, không tím
 ed("ui.js", ('export const DISPLAY = TITLE; // the headline over the list; "Kite Herder Display" is the original Newsreader italic', 'export const DISPLAY = "Bangers"; // the headline over the list: comic-book lettering that has all of Vietnamese (SIL OFL)'))
 ed("side.js", (".font_family(DISPLAY).text_size(23)", ".font_family(DISPLAY).text_size(26)"), (".child(div().min_w(0).truncate().child(say[1])))", ".child(div().min_w(0).pr(8).truncate().child(say[1])))"))
 ed("head.js", ('(n.needs === 1 ? "needs you" : "need you") : "finished"', '"kiếm gọi bạn" : "đã xong"'))

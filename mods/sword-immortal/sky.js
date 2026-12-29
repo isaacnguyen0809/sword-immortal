@@ -216,7 +216,7 @@ export class Sky {
     };
     return div().id("storm").absolute().left(0).top(0).size_full()
       .child(div().id("storm-shade").absolute().left(0).top(0).size_full().opacity(here ? 1 : 0).transition("opacity", { duration: GATHER * 0.7 })
-        .child(globalThis.window.paint_path(PathBuilder.fill().add_polygon([[0, 0], [this.width, 0], [this.width, BAND], [0, BAND]], true).build(), Background.linear_gradient(180, alpha(shade, night ? 0.6 : 0.56), alpha(shade, night ? 0.08 : 0.2))).absolute().left(0).top(0).size_full()))
+        .child(globalThis.window.paint_path(PathBuilder.fill().add_polygon([[0, 0], [this.width, 0], [this.width, BAND], [0, BAND]], true).build(), Background.linear_gradient(180, alpha(shade, night ? 0.45 : 0.42), alpha(shade, night ? 0.06 : 0.12))).absolute().left(0).top(0).size_full()))
       .child(bank("back", -150, 41000)).children(this.bolts.items.map(flash)).child(bank("front", 170, 29000));
   }
 

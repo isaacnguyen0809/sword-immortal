@@ -11,7 +11,7 @@ import { keys, layout, layoutOptions, run, setShared, settings, shared, window }
 export const LIGHTS = 78; // room for the macOS window buttons
 export const MONO = "Geist Mono";
 export const TITLE = "Kite Herder Title"; // Geist semibold: the bundled Geist draws every weight alike
-export const DISPLAY = "Kite Herder Display"; // Newsreader italic, for headlines
+export const DISPLAY = TITLE; // the headline over the list; "Kite Herder Display" is the original Newsreader italic
 export const EDGE = 10, GUTTER = 5; // beside a card of the sidebar: the space to the terminal is the other half of the right one
 
 export const art = (name) => `mods/${ID}/art/${name}.png`;

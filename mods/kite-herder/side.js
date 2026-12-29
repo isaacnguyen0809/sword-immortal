@@ -244,7 +244,7 @@ export class List {
     const others = [n.needs && n.finished ? `${n.finished} finished` : null, n.working ? `${n.working} working` : null, n.background ? `${n.background} in background` : null].filter(Boolean);
     return v_flex().pl(EDGE + 2).pr(GUTTER).pt(painted() ? 4 : 0).flex_none()
       .child(h_flex().h(34).gap(8).items_center()
-        .child(h_flex().id("headline").min_w(0).h(34).gap(8).items_center().font_family(DISPLAY).text_size(26).text_color(t.foreground)
+        .child(h_flex().id("headline").min_w(0).h(34).gap(8).items_center().font_family(DISPLAY).text_size(23).text_color(t.foreground)
           .when(Boolean(waiting), (el) => el.cursor_pointer().hover((s) => s.opacity(0.78)).tooltip(`Go to the next one${shortcut(own("next"))}`)
             .on_click(() => { const next = nextUp(rows()); if (next) go(next); })
             .child(div().text_color(say[2]).child(String(say[0]))))

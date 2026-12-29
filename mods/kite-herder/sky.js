@@ -9,7 +9,7 @@ import { BAND, HAND, TRAIN, coach, flock, pigment, string, track } from "./kites
 import { land, says, sink, still, tints } from "./land.js";
 import { lunarDay } from "./moon.js";
 import { Once, carry, during, flare } from "./motion.js";
-import { rest, unrest } from "./look.js";
+import { across, rest, unrest } from "./look.js";
 import { happened, states, toneOf } from "./signals.js";
 import { awake, cloudsSay, informed, kites, pointer, python, rows, weather } from "./store.js";
 import { TITLE, alpha, art, go, mark, picture, remember, sidebarShows, spaceKey, zoom } from "./ui.js";
@@ -295,7 +295,7 @@ export class Sky {
   hit(t, k) {
     const { row, hit } = k;
     return div().id(`hit-${row.id}`).absolute().left(hit.left).top(hit.top).w(hit.w).h(hit.h).cursor_pointer()
-      .on_hover((over, cx) => rest(cx, row, over, () => ({ x: Math.max(8, Math.min(this.width - 588, k.x - 290)) * zoom(), y: (BAND + 2) * zoom() }), 450))
+      .on_hover((over, cx) => rest(cx, row, over, () => ({ x: across(k.x, this.width) * zoom(), y: (BAND + 2) * zoom() }), 450))
       .on_mouse_down("left", stop)
       .on_click(() => { unrest(); go(row); })
       .on_mouse_down("right", (_e, cx) => {

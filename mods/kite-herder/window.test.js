@@ -41,6 +41,7 @@ const { List } = await import("./side.js");
 const { Recent } = await import("./recent.js");
 const { Foot } = await import("./foot.js");
 const { Card } = await import("./card.js");
+const { AIR, WIDE, across } = await import("./look.js");
 const store = await import("./store.js");
 const bindings = [];
 const cx = { focus_handle() {}, notify() {}, stop_propagation() {}, bind_keys: (list) => bindings.push(...list), spawn: (f) => f(cx), timer: { every() {}, after() {} } };
@@ -194,4 +195,14 @@ test("the card doesn't pass off an old answer as one to the new question", async
   expect(await card({ unanswered: false })).not.toContain("No answer yet. Before that it said:");
   expect((await card({ unanswered: true })).slice(-2)).toEqual(["No answer yet. Before that it said:", "in grey"]);
   store.look(null);
+});
+
+test("the quick look of a kite is centered on it, and all of it stays in the window", () => {
+  expect(across(700, 1400) + WIDE / 2).toBe(700);
+  for (const width of [1400, 900]) for (const kite of [0, 40, width - 40, width]) {
+    const left = across(kite, width);
+    expect(left - AIR).toBeGreaterThanOrEqual(0); // the clear room that its shadow needs, too
+    expect(left + WIDE + AIR).toBeLessThanOrEqual(width);
+  }
+  expect(across(300, 500)).toBe(AIR); // a window narrower than the card: its beginning shows
 });

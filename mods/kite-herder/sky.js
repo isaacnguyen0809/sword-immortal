@@ -3,15 +3,15 @@
 
 import { Background, PathBuilder, div, image } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
-import { appHome, checking, layoutOptions, notify, openOverlay, settings, theme, window } from "herdr";
-import { asInHanoi, follows, skyAt } from "./hours.js";
+import { checking, layoutOptions, openOverlay, settings, theme, window } from "herdr";
+import { asInHanoi, follows, skyAt, themeAt } from "./hours.js";
 import { BAND, HAND, TRAIN, coach, flock, pigment, string, track } from "./kites.js";
 import { land, says, sink, still, tints } from "./land.js";
 import { lunarDay } from "./moon.js";
 import { Once, carry, during, flare } from "./motion.js";
 import { across, rest, unrest } from "./look.js";
 import { happened, states, toneOf } from "./signals.js";
-import { awake, cloudsSay, informed, kites, pointer, python, rows, weather } from "./store.js";
+import { awake, cloudsSay, informed, kites, pointer, rows, turn, weather } from "./store.js";
 import { TITLE, alpha, art, go, mark, picture, remember, sidebarShows, spaceKey, zoom } from "./ui.js";
 
 const stop = (_e, cx) => cx.stop_propagation();
@@ -47,13 +47,6 @@ function stroke(points, width, from, to) {
 }
 
 const lookNow = () => (settings().dark === true ? "dark" : "light");
-
-/** Herdr's own light or dark setting, the one in Settings > Look. */
-function turn(dark, cx) {
-  cx.spawn(async () => {
-    try { await python("appearance.py", [`${appHome()}/settings.json`, dark ? "dark" : "light"]); } catch (e) { notify({ title: "The sky wouldn't turn", body: String(e?.message ?? e), timeout: 5000 }); }
-  });
-}
 
 export class Sky {
   constructor(cx) {
@@ -372,8 +365,8 @@ export class Sky {
       // Whatever theme is on, the picture ends in the window's own color.
       .child(globalThis.window.paint_path(PathBuilder.fill().add_polygon([[0, BAND - 9], [this.width, BAND - 9], [this.width, BAND + 1], [0, BAND + 1]], true).build(), Background.linear_gradient(180, alpha(t.chrome, 0), t.chrome)).absolute().left(0).top(0).size_full())
       .child(div().id("disc").absolute().left(this.spot.x - SUN).top(this.spot.y - SUN).size(SUN * 2).rounded_full().cursor_pointer()
-        .tooltip(says(look, this.hour, this.day))
-        .on_mouse_down("left", stop).on_click((_e, cx) => turn(look === "light", cx)))
+        .tooltip(says(look, this.hour, this.day, layoutOptions().daylight === true && themeAt(asInHanoi(Date.now())).look === look))
+        .on_mouse_down("left", stop).on_click((_e, cx) => turn(look === "light" ? "dark" : "light", cx)))
       .when(this.level > 0, (el) => el.child(div().id("clouds-say").absolute().left(BANK.x + 60).top(0).w(Math.max(0, this.width - BANK.x - 60)).h(44).tooltip(cloudsSay())))
       .children(flying.map((k) => this.hit(t, k)))
       .when(Boolean(over), (el) => el.child(this.slip(t, over)));

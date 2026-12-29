@@ -73,6 +73,9 @@ Các phím này chỉ có tác dụng trong giao diện này.
 ## Tuỳ chọn
 
 Vào Settings > Look để tắt riêng từng thứ: tranh, gió, giờ thật, giông, tiếng sáo.
+Bật "Light by day, dark by night" ở đó thì giao diện tự sáng lúc mặt trời mọc và tự tối lúc mặt trời lặn.
+Nếu bạn tự đổi ở giữa chừng, lựa chọn đó giữ tới lần mọc hoặc lặn kế tiếp.
+
 Khi có gió và một phiên đang chạy, Herdr dùng khoảng 38% một nhân CPU lúc ở phía trước, và 2 đến 3% khi nằm sau ứng dụng khác.
 Máy yếu thì nên tắt gió.
 
@@ -85,7 +88,7 @@ Codex chạy với `--dangerously-bypass-approvals-and-sandbox`, tức là mất
 
 - **Đọc** trong `~/.claude`, `~/.codex` và `~/.gemini/antigravity-cli`: các phiên đang chạy, phần cuối cuộc trò chuyện, số quota lưu ở đó, và lịch sử prompt để gợi ý thư mục trong `⌘K`. Nó cũng liệt kê các thư mục nằm cạnh dự án của bạn, và hỏi macOS xem Codex và Antigravity đang mở tệp nào.
 - **Chạy** `python3`, `git status`, `ps`, `netstat`, và agent của bạn khi bạn mở phiên.
-- **Ghi** trạng thái riêng của nó trong Herdr, và nền sáng, tối khi bạn bấm vào mặt trời.
+- **Ghi** trạng thái riêng của nó trong Herdr, và nền sáng, tối: khi bạn bấm vào mặt trời hoặc mặt trăng, và lúc mặt trời mọc, lặn nếu bạn đã bật mục đó.
 - **Mạng:** không dùng.
 
 Lệnh cài thêm một mục vào `keys.json` của Herdr và giữ bản cũ ở `keys.json.before-kite-herder`.

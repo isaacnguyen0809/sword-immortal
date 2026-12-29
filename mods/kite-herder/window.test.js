@@ -1,7 +1,7 @@
 // bun test window.test.js - the parts that need Herdr, against a stand-in for it: what they show and what they run.
-import { beforeEach, expect, mock, test } from "bun:test";
+import { beforeEach, expect, mock, setSystemTime, test } from "bun:test";
 
-const world = { shared: {}, ran: [], typed: "", known: [], options: {}, agents: [], terminals: [], panes: [], spaces: [], peek: {}, closed: [], ticks: [] };
+const world = { shared: {}, ran: [], typed: "", known: [], options: {}, agents: [], terminals: [], panes: [], spaces: [], peek: {}, closed: [], ticks: [], dark: true, turned: [] };
 
 // An element that takes any call and remembers what is in it.
 const element = () => {
@@ -29,9 +29,13 @@ mock.module("gpui-kit", () => ({ div: element, image: drawn, svg: drawn, View: c
 mock.module("gpui-base", () => ({ h_flex: element, v_flex: element, Input: { new: element }, TextView: { markdown: () => element().id("answer") }, ScrollHandle: { new: () => ({ scroll_to_item() {} }) }, InputState: { new: () => ({ on() {}, focus() {}, value: () => world.typed }) } }));
 mock.module("herdr", () => ({
   agents: () => world.agents, terminals: () => world.terminals, panes: () => world.panes, spaces: () => world.spaces,
-  shared: (key) => world.shared[key], setShared: (key, value) => { world.shared[key] = value; }, layoutOptions: () => world.options, settings: () => ({ dark: true }),
+  shared: (key) => world.shared[key], setShared: (key, value) => { world.shared[key] = value; }, layoutOptions: () => world.options, settings: () => ({ dark: world.dark }),
   run: (...call) => { world.ran.push(call); }, home: () => "/me", appHome: () => "/me/herdr", checking: () => false, props: () => ({ overlay: 1 }), theme: () => new Proxy({}, { get: (_t, key) => (key === "muted" ? "#888888" : "#000000") }),
-  exec: async () => ({ code: 0, stdout: JSON.stringify(world.peek), stderr: "" }), knownAgents: async () => world.known, pickFolder: async () => "/me/new", window: () => ({ visible: true, active: true }),
+  exec: async (_shell, argv) => {
+    if (argv[3].endsWith("/appearance.py")) { world.turned.push(argv.at(-1)); world.dark = argv.at(-1) === "dark"; }
+    return { code: 0, stdout: JSON.stringify(world.peek), stderr: "" };
+  },
+  knownAgents: async () => world.known, pickFolder: async () => "/me/new", window: () => ({ visible: true, active: true }),
   keys: () => [], layout: () => ({}), openOverlay() {}, closeOverlay: (id) => { world.closed.push(id); }, notify() {}, setAgentOrder() {}, playSound() {}, setBadge() {}, nextCommand() {},
 }));
 globalThis.window = { paint_path: element };
@@ -42,6 +46,7 @@ const { Recent } = await import("./recent.js");
 const { Foot } = await import("./foot.js");
 const { Card } = await import("./card.js");
 const { AIR, WIDE, across } = await import("./look.js");
+const { says } = await import("./land.js");
 const store = await import("./store.js");
 const bindings = [];
 const cx = { focus_handle() {}, notify() {}, stop_propagation() {}, bind_keys: (list) => bindings.push(...list), spawn: (f) => f(cx), timer: { every: (_ms, f) => { world.ticks.push(f); }, after() {} } };
@@ -205,6 +210,36 @@ test("the quick look of a kite is centered on it, and all of it stays in the win
     expect(left + WIDE + AIR).toBeLessThanOrEqual(width);
   }
   expect(across(300, 500)).toBe(AIR); // a window narrower than the card: its beginning shows
+});
+
+test("the theme turns with the sun, once each time, and what you choose in between holds", async () => {
+  Object.assign(world, { dark: true, turned: [] });
+  const at = async (day, hour, minute = 0) => { setSystemTime(new Date(2026, 11, day, hour, minute)); store.tick(cx); await settle(); return world.turned.splice(0).join(); };
+  try {
+    expect(await at(29, 10)).toBe(""); // switched off
+    world.options = { daylight: true };
+    expect(await at(29, 10, 1)).toBe("light"); // switched on: at once
+    expect(await at(29, 10, 2)).toBe("");
+    world.dark = true; // chosen by hand
+    expect(await at(29, 17)).toBe("");
+    expect(await at(29, 17, 40)).toBe(""); // sunset, and it is dark already
+    world.dark = false;
+    expect([await at(29, 23, 59), await at(30, 0, 1), await at(30, 6)]).toEqual(["", "", ""]); // midnight is no turn of the sun
+    expect(await at(30, 7)).toBe("");
+    expect(await at(30, 18)).toBe("dark");
+    expect(await at(31, 12)).toBe("light"); // this Mac slept through the sunrise
+    world.options = {}; world.dark = true;
+    expect(await at(31, 13)).toBe("");
+    world.options = { daylight: true };
+    expect(await at(31, 14)).toBe("light"); // off and on again
+  } finally { setSystemTime(); world.dark = true; }
+});
+
+test("the sun says how long a click on it holds", () => {
+  const day = { body: { kind: "sun" }, rise: Date.parse("2026-12-29T06:32:00+07:00"), set: Date.parse("2026-12-29T17:23:00+07:00") };
+  expect(says("light", day, 21, false)).toBe("Sunrise 6:32, sunset 17:23. Click for the dark theme");
+  expect(says("light", day, 21, true)).toBe("Sunrise 6:32, sunset 17:23. Click for the dark theme until sunset");
+  expect(says("dark", { ...day, body: { kind: "moon" } }, 21, true)).toEndWith("Click for the light theme until sunrise");
 });
 
 test("a quick look without a thread closes itself, instead of lying over the window unseen", () => {

@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { asInHanoi, clock, follows, skyAt, sunTimes } from "./hours.js";
+import { asInHanoi, clock, follows, skyAt, sunTimes, themeAt } from "./hours.js";
 
 const hanoi = (day, time) => Date.parse(`${day}T${time}:00+07:00`);
 const near = (ms, time) => { const [h, m] = clock(ms).split(":").map(Number), [a, b] = time.split(":").map(Number); return Math.abs(h * 60 + m - a * 60 - b); };
@@ -69,4 +69,13 @@ test("noon on your clock is noon under this sky, wherever you are", () => {
   // minutes behind UTC, as getTimezoneOffset() counts them: Hanoi, Berlin, New York, Auckland in summer
   for (const [at, behind] of [["+07:00", -420], ["+01:00", -60], ["-05:00", 300], ["+13:00", -780]]) expect(asInHanoi(Date.parse(`2026-12-25T12:00:00${at}`), behind)).toBe(noon);
   expect(skyAt(asInHanoi(Date.parse("2026-12-25T12:00:00-05:00"), 300)).light).toBe("day");
+});
+
+test("the theme is light from sunrise to sunset, and each turn has a number of its own", () => {
+  const at = (day, time) => themeAt(hanoi(day, time));
+  expect(["00:01", "06:20", "06:45", "12:00", "17:10", "17:40", "23:59"].map((time) => at("2026-12-25", time).look)).toEqual(["dark", "dark", "light", "light", "light", "dark", "dark"]);
+  expect(at("2026-12-25", "17:40").turn).toBe(at("2026-12-26", "06:20").turn); // one night
+  const turns = [["2026-12-25", "06:20"], ["2026-12-25", "12:00"], ["2026-12-25", "23:59"], ["2026-12-26", "12:00"]].map(([day, time]) => at(day, time).turn);
+  expect(new Set(turns).size).toBe(4);
+  expect(turns.every(Number.isInteger)).toBe(true); // they are kept in a file, and compared
 });

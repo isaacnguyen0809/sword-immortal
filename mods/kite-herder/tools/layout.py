@@ -21,6 +21,7 @@ root={"id":"root","type":"column","title":"Kite Herder","preview":"layouts/kite-
    "set":{"off":{"sky":{"hidden":True},"sidebar-top":{"hidden":False},"sidebar-foot":{"size":{"px":104}},"head":{"size":{"px":46}}}}},
   "wind":{"kind":"switch","label":"Wind","description":"Kites sway, mist drifts and news runs along the strings while the window is in front.","default":True},
   "hours":{"kind":"switch","label":"Real hours","description":"The sky follows your clock: the sun and the moon rise and set as they do in Hanoi.","default":True},
+  "daylight":{"kind":"switch","label":"Light by day, dark by night","description":"The theme turns when the sun of this sky rises and sets. What you choose in between holds until the next time.","default":False},
   "storms":{"kind":"switch","label":"Storms","description":"Clouds gather when this Mac runs hot or short of memory.","default":True},
   "flutes":{"kind":"switch","label":"Flutes","description":"A bamboo note, one for each space, when a thread needs you.","default":True},
   "group":{"kind":"choice","label":"Group threads by","description":"The space they run in, or what needs you first.","default":"space","choices":[{"value":"space","label":"Space"},{"value":"state","label":"State"}]},

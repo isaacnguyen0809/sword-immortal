@@ -1,8 +1,9 @@
 // What every part of the mod shares: facts about the sessions, read by peek.py.
 // One module, several copies (sidebar, header, card): the header drives it with tick().
 
-import { agents, appHome, exec, panes, setShared, shared, spaces, terminals, window } from "herdr";
+import { agents, appHome, exec, layoutOptions, notify, panes, setShared, settings, shared, spaces, terminals, window } from "herdr";
 import { reap } from "./harvest.js";
+import { asInHanoi, themeAt } from "./hours.js";
 import { ID, own } from "./id.js";
 import { assign, colored, spaceColorOf } from "./kites.js";
 import { rowsFrom, visited } from "./threads.js";
@@ -16,6 +17,7 @@ const CLEARED = own("cleared");
 const KITES = own("kites");
 const VISITS = own("visits");
 const HARVEST = own("harvest");
+const TURNED = own("turned"); // the last turn of the sun the theme went along with
 const COLORS = "space.colors"; // Herdr's own, so a space has one color in every layout
 
 const WEATHER = 30000; // ms a reading of the gauges holds: with the sidebar hidden nobody reads them
@@ -78,6 +80,22 @@ export async function python(script, args, timeout = 8000) {
 }
 export const peek = async (request, timeout) => JSON.parse(await python("peek.py", [JSON.stringify(request)], timeout));
 
+/** Herdr's own light or dark setting, the one in Settings > Look. */
+export function turn(look, cx) {
+  cx.spawn(async () => {
+    try { await python("appearance.py", [`${appHome()}/settings.json`, look]); } catch (e) { notify({ title: "The sky wouldn't turn", body: String(e?.message ?? e), timeout: 5000 }); }
+  });
+}
+
+// Light by day, dark by night: each sunrise and each sunset turns the theme once. What you choose in between holds until the next of them.
+function followSun(cx) {
+  if (layoutOptions().daylight !== true) { if (shared(TURNED)) setShared(TURNED, null); return; }
+  const now = themeAt(asInHanoi(Date.now()));
+  if (shared(TURNED) === now.turn) return;
+  setShared(TURNED, now.turn);
+  if ((settings().dark === true) !== (now.look === "dark")) turn(now.look, cx);
+}
+
 async function read() {
   const listed = new Map(agents().map((a) => [a.address, a]));
   const threads = {}, known = {}, marks = {};
@@ -121,6 +139,7 @@ export async function refresh() {
 
 /** Once a second: read again when something changed state, the window came back, or it's time. */
 export function tick(cx) {
+  followSun(cx);
   const now = Date.now();
   const marks = agents().map((a) => `${a.address}:${a.since}`).join();
   const visible = Boolean(window()?.visible);

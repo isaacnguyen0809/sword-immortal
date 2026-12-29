@@ -66,6 +66,12 @@
       "description": "The sky follows your clock: the sun and the moon rise and set as they do in Hanoi.",
       "default": true
     },
+    "daylight": {
+      "kind": "switch",
+      "label": "Light by day, dark by night",
+      "description": "The theme turns when the sun of this sky rises and sets. What you choose in between holds until the next time.",
+      "default": false
+    },
     "storms": {
       "kind": "switch",
       "label": "Storms",

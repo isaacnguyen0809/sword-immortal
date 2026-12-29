@@ -76,5 +76,5 @@ export const sink = (chrome, width) => div().id("sink").absolute().left(0).top(0
   .paint_path(PathBuilder.fill().add_polygon([[0, from], [width, from], [width, BAND + 1], [0, BAND + 1]], true).build(), Background.linear_gradient(180, alpha(chrome, 0), alpha(chrome, cover)))
   .absolute().left(0).top(0).size_full()));
 
-/** What the sun or the moon says when you point at it. */
-export const says = (look, { body, rise, set }, lunar) => `${body.kind === "moon" ? `${sayLunar(lunar)}. ` : ""}Sunrise ${clock(rise)}, sunset ${clock(set)}. Click for the ${look === "dark" ? "light" : "dark"} theme`;
+/** What the sun or the moon says when you point at it. `back`: the next turn of the sun undoes a click. */
+export const says = (look, { body, rise, set }, lunar, back) => `${body.kind === "moon" ? `${sayLunar(lunar)}. ` : ""}Sunrise ${clock(rise)}, sunset ${clock(set)}. Click for the ${look === "dark" ? "light" : "dark"} theme${back ? ` until ${look === "dark" ? "sunrise" : "sunset"}` : ""}`;

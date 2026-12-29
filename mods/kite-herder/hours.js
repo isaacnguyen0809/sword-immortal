@@ -47,6 +47,13 @@ export function skyAt(now) {
   return { light, next, mix, body, rise, set, night: light === "night" ? 1 - mix : next === "night" ? mix : 0 };
 }
 
+/** The theme that goes with a moment, light from sunrise to sunset, and the turn of the sun it began with. */
+export function themeAt(now) {
+  const { rise, set } = sunTimes(now), turn = (ms) => Math.round(ms / MIN);
+  if (now < rise) return { look: "dark", turn: turn(sunTimes(now - DAY).set) };
+  return now < set ? { look: "light", turn: turn(rise) } : { look: "dark", turn: turn(set) };
+}
+
 const LIGHTS = ["night", "dawn", "day", "dusk"];
 /** Whether the light went from `a` to `b` minute by minute: not after this Mac slept, or a setting changed. */
 export function follows(a, b) {

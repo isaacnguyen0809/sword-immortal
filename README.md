@@ -73,6 +73,9 @@ They work in this layout only.
 ## Options
 
 Settings > Look turns off the painting, the wind, the real hours, the storms and the flutes, each by itself.
+Switch on "Light by day, dark by night" there and the theme turns at sunrise and at sunset.
+If you change it yourself in between, that holds until the next of the two.
+
 With the wind on and a session at work, Herdr takes about 38% of one core while it is in front, and 2 to 3% behind other apps.
 On a slow Mac, turn the wind off.
 
@@ -85,7 +88,7 @@ Codex starts with `--dangerously-bypass-approvals-and-sandbox`, so it runs witho
 
 - **Reads** in `~/.claude`, `~/.codex` and `~/.gemini/antigravity-cli`: the running sessions, the end of their transcripts, the quota numbers kept there, and your prompt history to suggest folders in `⌘K`. It also lists the folders beside your projects, and asks macOS which files Codex and Antigravity have open.
 - **Runs** `python3`, `git status`, `ps` and `netstat`, and your agent when you start a session.
-- **Writes** its own state in Herdr, and Herdr's light or dark setting when you click the sun or the moon.
+- **Writes** its own state in Herdr, and Herdr's light or dark setting: when you click the sun or the moon, and at sunrise and sunset if you switched that on.
 - **Network:** none.
 
 The installer adds one section to Herdr's `keys.json` and keeps the old file as `keys.json.before-kite-herder`.

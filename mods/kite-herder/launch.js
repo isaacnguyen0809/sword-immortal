@@ -3,7 +3,7 @@
 import { div, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { home, knownAgents, layoutOptions, notify, panes, pickFolder, run, spaces, terminals } from "herdr";
-import { another, command, first, skipping } from "./agents.js";
+import { another, command, first, round, skipping } from "./agents.js";
 import { homeOf, lastIn, nameFor, offer } from "./folders.js";
 import { Pick, box } from "./pick.js";
 import { announce, facts, peek } from "./store.js";
@@ -105,11 +105,13 @@ export class Launch extends Pick {
 
   known(key) { return installed().find((a) => a.key === key); }
 
-  /** Another agent for the folders. A session stays with the one it was made with. */
-  turn(by) {
-    const on = this.items()[this.at];
-    this.agent = another(installed(), this.agent ?? starter(on?.kind === "folder" ? on.path : null).key, by).key;
+  /** Another agent for the folders, counted from this one or the picked one. A session stays with the one it was made with. */
+  turn(by, folder = this.picked()) {
+    const start = starter(folder).key;
+    this.agent = another(round(installed(), start, [...last.folders, ...last.sessions]), this.agent ?? start, by).key;
   }
+
+  picked() { const on = this.items()[this.at]; return on?.kind === "folder" ? on.path : null; }
 
   // Enter goes on starting where you worked most, not on the way out to other folders above it.
   first(items) { return items.length > 1 && items[0] === NEW ? 1 : 0; }
@@ -136,7 +138,7 @@ export class Launch extends Pick {
     const since = div().w(28).flex_none().text_right().font_family(MONO).text_size(10.5).text_color(t.dim).child(item.at ? age(now - item.at) : "");
     // With one agent there is nothing to tell apart.
     const several = installed().length > 1;
-    const who = (folder) => { const agent = starter(folder, this.agent); return h_flex().id(`who-${item.id}`).w(16).flex_none().justify_center().tooltip(`${agent.name} starts. Click for another.`).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click((_e, cx) => { cx.stop_propagation(); this.turn(1); cx.notify(); }).child(badge(t, agent, 14)); };
+    const who = (folder) => { const agent = starter(folder, this.agent); return h_flex().id(`who-${item.id}`).w(16).flex_none().justify_center().tooltip(`${agent.name} starts. Click for another.`).on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click((_e, cx) => { cx.stop_propagation(); this.turn(1, folder); cx.notify(); }).child(badge(t, agent, 14)); };
     if (item === NEW) return [sign("kite-new", 17), title("New workspace…", 220), place("Choose any folder on this Mac"), ...(several ? [who(null), div().w(162).flex_none()] : [])];
     if (item.kind === "session") return [several ? h_flex().w(16).flex_none().justify_center().child(badge(t, this.known(item.agent), 14)) : sign("clock", 14), title(item.title, 380), place(item.repo), since];
     // What Enter starts, and where: in the space that has this folder open, or a new one.

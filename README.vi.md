@@ -61,7 +61,7 @@ Nó thay các tệp của mod này, nên muốn sửa thì sửa trong thư mụ
 | Phím | Việc |
 |---|---|
 | `⌘K` | Mở phiên mới hoặc nối lại phiên cũ |
-| `Tab` trong `⌘K` | Đổi agent cho phiên mới |
+| `Tab` trong `⌘K` | Đổi agent cho phiên mới, agent dùng gần đây đứng trước |
 | `⇧⌘N` | Tạo workspace từ một thư mục |
 | `⌘E` | Các phiên gần đây |
 | `⌘J` | Tới phiên tiếp theo đang cần bạn |

@@ -42,7 +42,7 @@ const { Foot } = await import("./foot.js");
 const { Card } = await import("./card.js");
 const store = await import("./store.js");
 const bindings = [];
-const cx = { focus_handle() {}, notify() {}, bind_keys: (list) => bindings.push(...list), spawn: (f) => f(cx), timer: { every() {}, after() {} } };
+const cx = { focus_handle() {}, notify() {}, stop_propagation() {}, bind_keys: (list) => bindings.push(...list), spawn: (f) => f(cx), timer: { every() {}, after() {} } };
 const settle = () => new Promise((done) => setTimeout(done, 5));
 
 const ONE = { key: "claude", name: "Claude Code", icon: "icons/claude.svg", tint: false, run: ["claude"], installed: true };
@@ -75,10 +75,10 @@ test("a folder starts the agent used there last, and Tab changes it for all", as
   expect(texts(box.render())).toContain("Start in");
   box.at = box.items().findIndex((i) => i.id === "/code/shop");
   box.turn(1);
-  expect(["/code/shop", "/code/blog"].map((id) => started(box, id))).toEqual(["agy", "agy"]);
-  expect(texts(box.render())).toContain("Start Antigravity in");
+  expect(["/code/shop", "/code/blog"].map((id) => started(box, id))).toEqual(["claude", "claude"]);
+  expect(texts(box.render())).toContain("Start Claude Code in");
   box.turn(1);
-  expect(started(box, "/code/shop")).toBe("claude");
+  expect(started(box, "/code/shop")).toBe("agy");
   box.turn(-1); box.turn(-1);
   expect(started(box, "/code/shop")).toBe("codex --no-daemon");
   expect(started(box, "/code/shop", { cmd: true })).toBeUndefined(); // a shell
@@ -93,13 +93,24 @@ test("Tab is bound once, and only inside a box", async () => {
   const press = (box, keystroke) => box.render().does[bindings.find((b) => b.keystroke === keystroke).action]({}, cx);
   box.at = box.items().findIndex((i) => i.id === "/code/shop");
   press(box, "tab");
-  expect(box.agent).toBe("antigravity");
+  expect(box.agent).toBe("claude");
   press(box, "shift-tab");
   expect(box.agent).toBe("codex");
   thread("t1", ONE); thread("t2", TWO);
   const recent = new Recent(cx);
   press(recent, "tab");
   expect(recent.at).toBe(1); // where there is nothing to choose, the next row
+});
+
+test("a click on a folder's icon changes that one's agent, also when another row is picked", async () => {
+  world.known = [ONE, { ...ONE, key: "pi", name: "Pi", run: ["pi"] }, TWO, THREE];
+  const box = await launcher();
+  box.at = box.items().findIndex((i) => i.id === "/code/blog"); // Claude's
+  const click = (id) => find(box.render(), `who-${id}`).on.on_click({}, cx);
+  click("/code/shop"); // Codex's
+  expect(started(box, "/code/shop")).toBe("claude");
+  const went = [1, 2, 3, 4].map(() => { click("/code/blog"); return box.agent; });
+  expect(went).toEqual(["codex", "antigravity", "pi", "claude"]); // those used last come before the one never used
 });
 
 test("a session is picked up by the agent it was made with, whatever Tab says", async () => {

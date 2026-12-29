@@ -38,7 +38,7 @@ Below the sky are your terminals, a sidebar with a card for each space, and a lo
 - A click on a space's name folds its card, option-click folds all, and dragging it moves the space.
 - CPU at 90% for 15 s or macOS memory pressure brings clouds, critical pressure or a minute at 95% brings rain and lightning; pointing at the clouds names the programs behind it.
 - A click on the sun or the moon switches between light and dark.
-- `cmd-k` starts or resumes a session, with the agent used last in that folder; Tab there, or a click on its icon, takes another one, and a resumed session keeps its own.
+- `cmd-k` starts or resumes a session, with the agent used last in that folder; Tab there, or a click on its icon, takes another one, those used last first, and a resumed session keeps its own.
 - `cmd-shift-n` makes a space from a folder, `cmd-e` lists recent threads, `cmd-j` goes to the next thread that needs you, `cmd-alt-b` shows the files, and `cmd-alt-shift-[` and `]` move the space.
 - Settings > Look turns off the sky, wind, real hours, storms, flutes and quick look, groups threads by space or by state, and sets the pane gaps.
 - The wind and every effect stop while the window isn't in front.

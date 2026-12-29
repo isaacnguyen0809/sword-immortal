@@ -61,7 +61,7 @@ It does replace the files of this mod, so make your changes in the clone and run
 | Key | Does |
 |---|---|
 | `⌘K` | Start a session, or pick up an old one |
-| `Tab` in `⌘K` | Another agent for the new session |
+| `Tab` in `⌘K` | Another agent for the new session, those you used last first |
 | `⇧⌘N` | New workspace from a folder |
 | `⌘E` | Recent sessions |
 | `⌘J` | Next session that needs you |

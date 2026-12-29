@@ -24,6 +24,12 @@ export function skipping(agent, terminals) {
 /** The first of these agents that is installed, else any that is, else null. */
 export const first = (installed, ...keys) => keys.map((key) => installed.find((a) => a.key === key)).find(Boolean) ?? installed[0] ?? null;
 
+/** The round Tab goes through: who would start, then those you used last, then the rest as Herdr lists them. `used`: folders and sessions of the histories, with their `agent` and `at`. */
+export function round(installed, start, used) {
+  const last = (key) => Math.max(0, ...used.filter((u) => u.agent === key).map((u) => u.at ?? 0));
+  return [...installed].sort((a, b) => (b.key === start) - (a.key === start) || last(b.key) - last(a.key));
+}
+
 /** The agent after this one, or before it. */
 export function another(installed, key, by = 1) {
   const at = installed.findIndex((a) => a.key === key);

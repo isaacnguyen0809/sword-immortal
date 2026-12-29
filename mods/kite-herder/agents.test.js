@@ -1,6 +1,6 @@
 // bun test agents.test.js
 import { expect, test } from "bun:test";
-import { another, command, first, mixed, skipping, whose } from "./agents.js";
+import { another, command, first, mixed, round, skipping, whose } from "./agents.js";
 
 const claude = { key: "claude", run: ["claude"] }, codex = { key: "codex", run: ["codex", "--no-daemon"] }, agy = { key: "antigravity", run: ["agy"] }, pi = { key: "pi", run: ["pi"] };
 const here = [claude, codex, agy, pi];
@@ -24,6 +24,15 @@ test("an agent stops asking only when most of its own sessions do", () => {
 test("who starts: the one you chose, else the one used last, always one that is here", () => {
   expect([first(here, "codex", "claude"), first(here, null, undefined, "antigravity"), first(here, "gone"), first([], "claude")].map((a) => a?.key ?? null)).toEqual(["codex", "antigravity", "claude", null]);
   expect([another(here, "claude"), another(here, "pi"), another(here, "claude", -1), another([claude], "claude"), another(here, "gone")].map((a) => a.key)).toEqual(["codex", "claude", "pi", "claude", "claude"]);
+});
+
+test("Tab goes from the one that would start to those you used last, and to the rest after them", () => {
+  const listed = [claude, pi, codex, agy], used = [{ agent: "antigravity", at: 4 }, { agent: "claude", at: 9 }, { agent: "codex", at: 5 }, { agent: "antigravity", at: 2 }, { agent: "gone", at: 11 }, { agent: "codex" }];
+  const keys = (key, seen = used) => round(listed, key, seen).map((a) => a.key);
+  expect(keys("claude")).toEqual(["claude", "codex", "antigravity", "pi"]);
+  expect(keys("antigravity")).toEqual(["antigravity", "claude", "codex", "pi"]);
+  expect([keys("codex", []), keys("gone", [])]).toEqual([["codex", "claude", "pi", "antigravity"], ["claude", "pi", "codex", "antigravity"]]); // nothing was used yet: as Herdr lists them
+  expect(listed.map((a) => a.key)).toEqual(["claude", "pi", "codex", "antigravity"]);
 });
 
 test("a sign only where there is more than one agent to tell apart", () => {

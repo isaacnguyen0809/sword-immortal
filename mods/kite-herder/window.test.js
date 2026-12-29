@@ -5,13 +5,14 @@ const world = { shared: {}, ran: [], typed: "", known: [], options: {}, agents: 
 
 // An element that takes any call and remembers what is in it.
 const element = () => {
-  const self = { kids: [], on: {}, does: {}, tip: null, name: null };
+  const self = { kids: [], on: {}, does: {}, tip: null, name: null, color: null };
   const me = new Proxy(self, { get: (t, key) => key in t ? t[key] : (...given) => {
     if (key === "child") t.kids.push(given[0]);
     else if (key === "children") t.kids.push(...given[0]);
     else if (key === "when") { if (given[0]) given[1](me); }
     else if (key === "tooltip") t.tip = given[0];
     else if (key === "id") t.name = given[0];
+    else if (key === "text_color") t.color = given[0];
     else if (key === "on_action") t.does[given[0]] = given[1];
     else if (String(key).startsWith("on_")) t.on[key] = given.at(-1);
     return me;
@@ -25,11 +26,11 @@ const find = (e, name) => all(e).find((x) => x.name === name);
 
 const path = () => ({ move_to() {}, arc_to() {}, build() {}, add_polygon() { return this; } });
 mock.module("gpui-kit", () => ({ div: element, image: drawn, svg: drawn, View: class {}, PathBuilder: { stroke: path, fill: path }, Background: { linear_gradient() {} } }));
-mock.module("gpui-base", () => ({ h_flex: element, v_flex: element, Input: { new: element }, TextView: { markdown: element }, ScrollHandle: { new: () => ({ scroll_to_item() {} }) }, InputState: { new: () => ({ on() {}, focus() {}, value: () => world.typed }) } }));
+mock.module("gpui-base", () => ({ h_flex: element, v_flex: element, Input: { new: element }, TextView: { markdown: () => element().id("answer") }, ScrollHandle: { new: () => ({ scroll_to_item() {} }) }, InputState: { new: () => ({ on() {}, focus() {}, value: () => world.typed }) } }));
 mock.module("herdr", () => ({
   agents: () => world.agents, terminals: () => world.terminals, panes: () => world.panes, spaces: () => world.spaces,
   shared: (key) => world.shared[key], setShared: (key, value) => { world.shared[key] = value; }, layoutOptions: () => world.options, settings: () => ({ dark: true }),
-  run: (...call) => { world.ran.push(call); }, home: () => "/me", appHome: () => "/me/herdr", checking: () => false, props: () => ({ overlay: 1 }), theme: () => new Proxy({}, { get: () => "#000000" }),
+  run: (...call) => { world.ran.push(call); }, home: () => "/me", appHome: () => "/me/herdr", checking: () => false, props: () => ({ overlay: 1 }), theme: () => new Proxy({}, { get: (_t, key) => (key === "muted" ? "#888888" : "#000000") }),
   exec: async () => ({ code: 0, stdout: JSON.stringify(world.peek), stderr: "" }), knownAgents: async () => world.known, pickFolder: async () => "/me/new", window: () => ({ visible: true, active: true }),
   keys: () => [], layout: () => ({}), openOverlay() {}, closeOverlay() {}, notify() {}, setAgentOrder() {}, playSound() {}, setBadge() {}, nextCommand() {},
 }));
@@ -154,6 +155,15 @@ test("the list tells the agents apart once there are two, and a card's plus goes
   expect(world.ran.at(-1)).toEqual(["tab.new", { space: "sp1", folder: "/code/shop", argv: ["codex", "--no-daemon"] }]);
 });
 
+test("under the pointer buttons take the place of the time, and of the sign where there are two", async () => {
+  await reread(); await settle();
+  thread("t1", ONE); thread("t2", TWO);
+  world.peek = { threads: { t2: { sig: "s", session: "s2", crew: [], repo: { name: "shop", path: "/code/shop" }, asks: "Which one?", answer: "There are two. Which one?" } }, quota: {} };
+  await store.refresh();
+  const list = new List(cx), over = (id, at = id) => { store.pointer.row = at; const row = find(list.render(cx), `row-${id}`); return ["agent", "clear", "close"].filter((name) => find(row, `${name}-${id}`)); };
+  expect([over("t1"), over("t2"), over("t2", null)]).toEqual([["agent", "close"], ["clear", "close"], ["agent"]]);
+});
+
 test("the rings follow the thread in front", async () => {
   await reread(); await settle();
   thread("t1", ONE); thread("t2", TWO); thread("t3", THREE);
@@ -176,10 +186,12 @@ test("the card doesn't pass off an old answer as one to the new question", async
     world.peek = { threads: { t1: { sig: "s", session: "s1", crew: [], repo: { name: "shop", path: "/code/shop" }, prompt: "Fix it", answer: "All read.", model: "gpt-6.3-astra", context: 31000, ...more } }, quota: {} };
     await store.refresh();
     store.look("t1");
-    return texts(new Card().render());
+    const drawn = new Card().render();
+    return [...texts(drawn), find(drawn, "answer").color === "#888888" ? "in grey" : "in full"];
   };
   expect(await card({ unanswered: false })).toEqual(expect.arrayContaining(["GPT-6.3 Astra", "31k context", "just now", "You asked: Fix it"]));
+  expect((await card({ unanswered: false })).slice(-1)).toEqual(["in full"]);
   expect(await card({ unanswered: false })).not.toContain("No answer yet. Before that it said:");
-  expect(await card({ unanswered: true })).toContain("No answer yet. Before that it said:");
+  expect((await card({ unanswered: true })).slice(-2)).toEqual(["No answer yet. Before that it said:", "in grey"]);
   store.look(null);
 });

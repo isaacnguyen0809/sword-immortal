@@ -204,8 +204,9 @@ export class List {
             .text_color(old && !r.focused ? t.dim : t.foreground)
             .when(big || r.focused, (el) => el.font_family(TITLE))
             .child(r.title))
-          .when(this.mixed && r.state !== "shell", (el) => el.child(div().id(`agent-${r.id}`).flex_none().opacity(old ? 0.5 : 0.85).tooltip(r.program.name).child(badge(t, r.program, 12))))
-          .child(h_flex().min_w(26).h(18).flex_none().justify_end().items_center().text_size(11).text_color(t.dim)
+          // Under the pointer the time gives way to a button, and on a thread that asks the sign does to a second one, so that nothing jumps.
+          .when(this.mixed && r.state !== "shell" && !(over && r.state === "asks"), (el) => el.child(div().id(`agent-${r.id}`).flex_none().opacity(old ? 0.5 : 0.85).tooltip(r.program.name).child(badge(t, r.program, 12))))
+          .child(h_flex().min_w(over ? 30 : 26).h(18).flex_none().justify_end().items_center().text_size(11).text_color(t.dim)
             .when(over, (el) => el.mr(-4)
               .when(r.state === "asks", (el) => el.child(small(t, `clear-${r.id}`, "check", "Clear until it answers again", (cx) => { this.held = null; clear(r); cx.notify(); }, 22)))
               .child(small(t, `close-${r.id}`, "x", "Close", () => { unrest(); run("tab.close", { id: r.tab }); }, 22)))

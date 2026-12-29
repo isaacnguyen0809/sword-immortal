@@ -40,7 +40,7 @@ export class Card {
       .child(v_flex().id("card-body").max_h(544).px(18).pt(12).pb(18).gap(12).overflow_y_scrollbar().mode("hover")
         .when(Boolean(r.prompt), (el) => el.child(small(`You asked: ${fit(r.prompt.replace(/\s+/g, " "), 220)}`)))
         .when(r.unanswered && Boolean(r.answer), (el) => el.child(small("No answer yet. Before that it said:")))
-        .child(div().w_full().text_size(13).line_height("20px").text_color(r.unanswered ? t.muted : t.foreground)
-          .child(TextView.markdown(`answer-${r.id}-${r.key}`, r.answer ?? "").raw_html(false).selectable(true))));
+        .child(div().w_full().text_size(13).line_height("20px").text_color(t.foreground)
+          .child(TextView.markdown(`answer-${r.id}-${r.key}`, r.answer ?? "").raw_html(false).selectable(true).when(r.unanswered, (el) => el.text_color(t.muted)))));
   }
 }

@@ -4,6 +4,7 @@ import { div } from "gpui-kit";
 import { TextView, h_flex, v_flex } from "gpui-base";
 import { props, closeOverlay, theme } from "herdr";
 import { age, fit, modelName, tokens } from "./threads.js";
+import { AIR } from "./look.js";
 import { look, looked, pointer, rows } from "./store.js";
 import { MONO, TITLE, button, go, kite, spaceColor } from "./ui.js";
 
@@ -22,7 +23,7 @@ export class Card {
     const facts = [r.branch, modelName(r.model), r.context !== null ? `${tokens(r.context)} context` : null, since && (since === "now" ? "just now" : `${since} ago`)].filter(Boolean);
     const small = (text) => div().w_full().text_size(12).line_height("18px").text_color(t.muted).whitespace_normal().child(text);
     // As tall as the answer: the overlay around it is clear.
-    return v_flex().id("card").w_full().max_h(620).rounded(12).bg(t.popover).border(1).border_color(t.input).shadow_lg().overflow_hidden()
+    return div().size_full().px(AIR).pb(AIR).child(v_flex().id("card").w_full().max_h(620).rounded(12).bg(t.popover).border(1).border_color(t.input).shadow_md().overflow_hidden()
       .on_hover((over, cx) => {
         pointer.card = over;
         if (!over) cx.timer.after(260, () => { if (!pointer.card && pointer.row === null && looked()) this.close(); });
@@ -41,6 +42,6 @@ export class Card {
         .when(Boolean(r.prompt), (el) => el.child(small(`You asked: ${fit(r.prompt.replace(/\s+/g, " "), 220)}`)))
         .when(r.unanswered && Boolean(r.answer), (el) => el.child(small("No answer yet. Before that it said:")))
         .child(div().w_full().text_size(13).line_height("20px").text_color(t.foreground)
-          .child(TextView.markdown(`answer-${r.id}-${r.key}`, r.answer ?? "").raw_html(false).selectable(true).when(r.unanswered, (el) => el.text_color(t.muted)))));
+          .child(TextView.markdown(`answer-${r.id}-${r.key}`, r.answer ?? "").raw_html(false).selectable(true).when(r.unanswered, (el) => el.text_color(t.muted))))));
   }
 }

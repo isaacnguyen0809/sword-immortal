@@ -3,8 +3,10 @@
 import { closeOverlay, layoutOptions, openOverlay } from "herdr";
 import { ID } from "./id.js";
 import { announce, look, looked, pointer } from "./store.js";
+import { zoom } from "./ui.js";
 
 const AFTER = 850; // long enough to cross the list without opening one
+export const AIR = 12; // clear room beside and under the card: a shadow is cut off where its overlay ends
 let card = null;
 
 /** The pointer came onto a thread or left it. `at` says where its card goes, in window px. */
@@ -19,7 +21,7 @@ export function rest(cx, row, over, at, grace = 220) {
     if (pointer.row !== row.id || !row.answer || looked()) return;
     look(row.id);
     const { x, y } = at();
-    card = openOverlay({ mod: ID, kind: "window", frame: "none", width: 580, height: 620, at: { x: Math.round(x), y: Math.round(y) }, props: { part: "card" } });
+    card = openOverlay({ mod: ID, kind: "window", frame: "none", width: 580 + 2 * AIR, height: 620 + AIR, at: { x: Math.round(x - AIR * zoom()), y: Math.round(y) }, props: { part: "card" } });
   });
 }
 

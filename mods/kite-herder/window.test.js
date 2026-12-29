@@ -1,7 +1,7 @@
 // bun test window.test.js - the parts that need Herdr, against a stand-in for it: what they show and what they run.
 import { beforeEach, expect, mock, test } from "bun:test";
 
-const world = { shared: {}, ran: [], typed: "", known: [], options: {}, agents: [], terminals: [], panes: [], spaces: [], peek: {} };
+const world = { shared: {}, ran: [], typed: "", known: [], options: {}, agents: [], terminals: [], panes: [], spaces: [], peek: {}, closed: [], ticks: [] };
 
 // An element that takes any call and remembers what is in it.
 const element = () => {
@@ -32,7 +32,7 @@ mock.module("herdr", () => ({
   shared: (key) => world.shared[key], setShared: (key, value) => { world.shared[key] = value; }, layoutOptions: () => world.options, settings: () => ({ dark: true }),
   run: (...call) => { world.ran.push(call); }, home: () => "/me", appHome: () => "/me/herdr", checking: () => false, props: () => ({ overlay: 1 }), theme: () => new Proxy({}, { get: (_t, key) => (key === "muted" ? "#888888" : "#000000") }),
   exec: async () => ({ code: 0, stdout: JSON.stringify(world.peek), stderr: "" }), knownAgents: async () => world.known, pickFolder: async () => "/me/new", window: () => ({ visible: true, active: true }),
-  keys: () => [], layout: () => ({}), openOverlay() {}, closeOverlay() {}, notify() {}, setAgentOrder() {}, playSound() {}, setBadge() {}, nextCommand() {},
+  keys: () => [], layout: () => ({}), openOverlay() {}, closeOverlay: (id) => { world.closed.push(id); }, notify() {}, setAgentOrder() {}, playSound() {}, setBadge() {}, nextCommand() {},
 }));
 globalThis.window = { paint_path: element };
 
@@ -44,7 +44,7 @@ const { Card } = await import("./card.js");
 const { AIR, WIDE, across } = await import("./look.js");
 const store = await import("./store.js");
 const bindings = [];
-const cx = { focus_handle() {}, notify() {}, stop_propagation() {}, bind_keys: (list) => bindings.push(...list), spawn: (f) => f(cx), timer: { every() {}, after() {} } };
+const cx = { focus_handle() {}, notify() {}, stop_propagation() {}, bind_keys: (list) => bindings.push(...list), spawn: (f) => f(cx), timer: { every: (_ms, f) => { world.ticks.push(f); }, after() {} } };
 const settle = () => new Promise((done) => setTimeout(done, 5));
 
 const ONE = { key: "claude", name: "Claude Code", icon: "icons/claude.svg", tint: false, run: ["claude"], installed: true };
@@ -187,7 +187,7 @@ test("the card doesn't pass off an old answer as one to the new question", async
     world.peek = { threads: { t1: { sig: "s", session: "s1", crew: [], repo: { name: "shop", path: "/code/shop" }, prompt: "Fix it", answer: "All read.", model: "gpt-6.3-astra", context: 31000, ...more } }, quota: {} };
     await store.refresh();
     store.look("t1");
-    const drawn = new Card().render();
+    const drawn = new Card(cx).render();
     return [...texts(drawn), find(drawn, "answer").color === "#888888" ? "in grey" : "in full"];
   };
   expect(await card({ unanswered: false })).toEqual(expect.arrayContaining(["GPT-6.3 Astra", "31k context", "just now", "You asked: Fix it"]));
@@ -205,4 +205,15 @@ test("the quick look of a kite is centered on it, and all of it stays in the win
     expect(left + WIDE + AIR).toBeLessThanOrEqual(width);
   }
   expect(across(300, 500)).toBe(AIR); // a window narrower than the card: its beginning shows
+});
+
+test("a quick look without a thread closes itself, instead of lying over the window unseen", () => {
+  Object.assign(world, { closed: [], ticks: [] });
+  thread("k1", ONE, { title: "Paint the kite" });
+  store.look("k1");
+  new Card(cx); const tick = world.ticks.at(-1);
+  tick(); expect(world.closed).toEqual([]);
+  world.agents = []; // its session ended while the pointer rested on it
+  tick(); expect(world.closed).toEqual([1]);
+  expect(store.looked()).toBe(null);
 });

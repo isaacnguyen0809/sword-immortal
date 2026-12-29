@@ -9,6 +9,11 @@ import { look, looked, pointer, rows } from "./store.js";
 import { MONO, TITLE, button, go, kite, spaceColor } from "./ui.js";
 
 export class Card {
+  constructor(cx) {
+    // Its thread may end while it shows, and a mod that was loaded anew knows of no card: empty, it would lie over the window unseen and take the clicks.
+    cx.timer.every(500, () => { if (!rows().some((r) => r.id === looked())) this.close(); });
+  }
+
   close() {
     pointer.card = false;
     look(null);

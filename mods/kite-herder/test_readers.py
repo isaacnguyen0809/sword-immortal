@@ -258,7 +258,8 @@ class Launch(Case):
         told = lambda sid, text, days, folder, **more: {"display": text, "timestamp": now - days * day, "workspace": folder, **({"conversationId": sid} if sid else {}), **more}
         a1, a2, a3 = (f"aaaaaaaa-0000-4000-8000-00000000000{n}" for n in range(1, 4))
         self.write(os.path.join(antigravity.ROOT, "history.jsonl"), [told(None, "draw", 4, blog), told(a1, "draw", 4, blog), told(a1, "/model", 4, blog, type="slash_command"), told(a2, "no name", 6, blog), told(a3, "deleted", 1, blog)])
-        for a in (a1, a2): self.write(antigravity.written(a), [A.typed("draw")])
+        for a in (a1, a2, a3): self.write(antigravity.written(a), [A.typed("draw")])  # agy leaves this behind when it deletes one
+        for a, kind in ((a1, "db"), (a2, "pb")): self.write(os.path.join(antigravity.ROOT, "conversations", f"{a}.{kind}"), [])
         db = sqlite3.connect(os.path.join(antigravity.ROOT, "conversation_summaries.db"))
         db.execute("create table conversation_summaries (conversation_id text primary key, title text, last_modified_time text)")
         db.execute("insert into conversation_summaries values (?, 'Draw the map', '2026-12-28')", (a1,)); db.commit(); db.close()
@@ -267,7 +268,7 @@ class Launch(Case):
         self.assertEqual([(s["agent"], s["title"]) for s in out["sessions"]], [("codex", "Read the notes"), ("claude", "Retry the queue"), ("antigravity", "Draw the map"), ("codex", "Typed in the app"), ("antigravity", "no name")])
         self.assertEqual({p["name"]: p["agent"] for p in out["folders"]}, {"shop": "codex", "blog": "antigravity"})  # the one used last there
         # Reading left nothing behind.
-        self.assertEqual(sorted(os.listdir(antigravity.ROOT)), ["brain", "conversation_summaries.db", "history.jsonl"])
+        self.assertEqual(sorted(os.listdir(antigravity.ROOT)), ["brain", "conversation_summaries.db", "conversations", "history.jsonl"])
 
     def test_one_broken_reader_leaves_the_others_alone(self):
         self.write(os.path.join(claude.ROOT, "history.jsonl"), [{"display": "hi", "timestamp": time.time() * 1000, "project": self.shop, "sessionId": "aaaaaaaa-1"}])

@@ -137,7 +137,8 @@ called = None
 
 def closed(session):
     global called
-    if not os.path.exists(written(session["id"])):
+    # What agy deletes leaves its words behind in brain/, so only the conversation's own file tells.
+    if not any(os.path.exists(os.path.join(ROOT, "conversations", session["id"] + kind)) for kind in (".db", ".pb")):
         return None
     called = titles() if called is None else called
     return called.get(session["id"]) or ""

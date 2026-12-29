@@ -5,3 +5,8 @@ Kite Herder is under the MIT licence in LICENSE, except for these parts of other
 - mods/kite-herder/icons holds icons from Lucide, under the ISC licence, and from Feather, under the MIT licence (LICENSE.txt beside them), most of them as Herdr ships them.
 - layouts/kite-herder.json was made from the main layout of the Herdr app (https://github.com/herdrdev/herdr-app), under the Apache License 2.0 (LICENSES/Apache-2.0.txt).
   The sky, the sidebar, the header, the colors and the options are changes made here.
+
+Sword Immortal (mods/sword-immortal, layouts/sword-immortal.json, themes/sword-immortal-*, concepts/sword-immortal) is a derivative of Kite Herder under the same MIT licence.
+It carries the same fonts, icons and layout parts as listed above, and also:
+
+- mods/sword-immortal/fonts/Bangers-Regular.ttf is Bangers, unchanged, under the SIL Open Font License 1.1 (Bangers-OFL.txt beside it).

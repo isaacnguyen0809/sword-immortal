@@ -1,0 +1,11 @@
+{
+  "layout:sword-immortal": {
+    "cmd-k": "sword-immortal.launch",
+    "cmd-shift-n": "sword-immortal.workspace",
+    "cmd-e": "sword-immortal.recent",
+    "cmd-j": "sword-immortal.next",
+    "cmd-alt-b": "sword-immortal.files",
+    "cmd-alt-shift-[": "sword-immortal.space_up",
+    "cmd-alt-shift-]": "sword-immortal.space_down"
+  }
+}

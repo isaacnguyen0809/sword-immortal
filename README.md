@@ -1,136 +1,64 @@
-# Kite Herder
+# Sword Immortal
 
-**See which of your agents needs you, without checking them one by one.**
+A layout for the [Herdr](https://herdr.dev) app on macOS that shows which of your agents needs you.
+Every session of Claude Code, Codex or Antigravity is a flying sword, and a swordsman on a peak commands them all without a string.
 
-You start three sessions in Claude Code and two in Codex, and go back to your own work.
-Four are busy.
-The fifth asked you a question twenty minutes ago, in a tab you are not looking at, and it is still waiting.
+![Sword Immortal, dark](preview.png)
+![Sword Immortal, light](preview-light.png)
 
-Kite Herder is a layout for the [Herdr](https://herdr.dev) app on macOS that makes this hard to miss.
-Every session is a kite on a string, in a painted sky over your terminals.
-At work it flies high and leaves you alone.
-When it has a question or gets stuck, it comes down low and large, and a bamboo flute calls if you are looking elsewhere.
-It reads Claude Code, Codex and Antigravity, and once you mix them, a small icon on each session says whose it is.
+[Tiếng Việt](README.vi.md)
 
-![Kite Herder at dusk](preview.png)
+## What the swords say
 
-| You wonder | You get |
-|---|---|
-| **Who needs me?** | The low, large kites, marked `?` or `!`. `⌘J` goes to the next one. |
-| **What did it say?** | Rest the pointer on a kite to read its last answer, without leaving your place. |
-| **Can I leave the others alone?** | Yes, while they fly high. The small kites behind one are its sub-agents. |
-| **Where was I?** | `⌘E`, then Enter. |
-| **Can I start one more?** | `⌘K`, a few letters of the project, Enter. Tab picks another agent. Storm clouds mean the Mac is at its limit. Point at them to see which programs use it up. |
-| **What got done today?** | A lantern on the pond for every session that answered you. |
+| The sword | The session |
+| --- | --- |
+| stands upright and glows, its name below, with `?` or `!` | needs you |
+| flies level, a dragon, lotus, wave, feather, ribbon or streak of light behind it | is working |
+| leans, with a green dot | is finished, and you have not looked yet |
+| is planted dim in the hills | is idle |
+| stands in the tomb of swords on the far hill | was left alone for over 24 hours |
 
-A green dot is a session that finished and that you have not looked at yet.
-A small, pale kite is idle, and the egrets are sessions nobody touched for 24 hours.
-Click a kite to go to its session, or the sun or the moon to change between light and dark.
-
-![The same window in the morning](preview-light.png)
+- A spark flies back to the swordsman's hand when a session answers. The whole sword flies back when a session ends.
+- Small swords around a larger one are its sub-agents.
+- The sky follows your clock through dawn, day, dusk and night. A click on the sun or the moon switches between light and dark.
+- The headline over the list is in Vietnamese: "kiếm gọi bạn" (swords call you), "đã xong" (finished), "Thanh tịnh" (all quiet).
 
 ## Install
 
-You need a Mac with Apple silicon, the Herdr app opened at least once, and one or more of Claude Code, Codex and Antigravity (`agy`).
-Kite Herder was made on macOS 27 with Herdr 0.1.21, Claude Code 2.1, Codex 0.177 and agy 1.6.
-
-Ask your agent:
-
-```text
-Read ~/.config/herdr-app/AGENTS.md, then add this layout: github.com/namht1st/kite-herder
+```sh
+git clone https://github.com/isaacnguyen0809/sword-immortal.git
+cd sword-immortal
+bash install-sword-immortal.sh
 ```
 
-Or run the installer:
+Then press `cmd-shift-L` in Herdr until Sword Immortal shows. The installer adds files and one section of `keys.json`; it does not change your other layouts or your own shortcuts.
+Herdr loads a new font when it starts or when the look changes, so if the headline has the wrong letters, switch the layout once more.
+
+Mods run unsandboxed, with your user's rights. This one reads the agents' session files on this Mac to know what each session does, and sends nothing over the network.
+
+| Key | What it does |
+| --- | --- |
+| `cmd-k` | start or resume a session |
+| `cmd-j` | go to the next session that needs you |
+| `cmd-e` | recent sessions |
+| `cmd-shift-n` | new workspace from a folder |
+| `cmd-alt-b` | files |
+
+To remove it, switch to another layout, then delete `mods/sword-immortal`, `layouts/sword-immortal.*`, `themes/sword-immortal-*.json` and the `layout:sword-immortal` section of `keys.json` in `~/.config/herdr-app`.
+
+## Build
+
+`mods/sword-immortal` is generated from `mods/kite-herder` and the paintings in `concepts/sword-immortal/art`:
 
 ```sh
-git clone https://github.com/namht1st/kite-herder.git ~/kite-herder
-~/kite-herder/install.sh
+concepts/sword-immortal/build.sh path/to/python   # needs numpy, pillow, scipy and Google Chrome
 ```
 
-Then press `⇧⌘L` in Herdr until Kite Herder shows.
-Your own layout stays as it is, and `⇧⌘L` brings it back.
+Change the scripts in `concepts/sword-immortal`, not the generated mod. In the mod's folder, `bun test`, `python3 test_peek.py`, `python3 test_readers.py` and `python3 test_vitals.py` check it.
 
-To update, run `cd ~/kite-herder && git pull && ./install.sh`.
-The installer keeps the theme and the shortcuts you chose.
-It does replace the files of this mod, so make your changes in the clone and run it again.
+With 20 sessions, the wind forced on and the window behind others, it took 22 to 24% of one core on an M1 Pro, and Kite Herder 25%. It was not measured with the window in front.
 
-[Đọc bằng tiếng Việt](README.vi.md)
+## Credits
 
-## Keys
-
-| Key | Does |
-|---|---|
-| `⌘K` | Start a session, or pick up an old one |
-| `Tab` in `⌘K` | Another agent for the new session, those you used last first |
-| `⇧⌘N` | New workspace from a folder |
-| `⌘E` | Recent sessions |
-| `⌘J` | Next session that needs you |
-| `⌥⌘B` | Show or hide the files |
-| `⌥⇧⌘[` `⌥⇧⌘]` | Move the space up or down |
-
-They work in this layout only.
-
-## Options
-
-Settings > Look turns off the painting, the wind, the real hours, the storms and the flutes, each by itself.
-Switch on "Light by day, dark by night" there and the theme turns at sunrise and at sunset.
-If you change it yourself in between, that holds until the next of the two.
-
-With the wind on and a session at work, Herdr takes about 38% of one core while it is in front, and 2 to 3% behind other apps.
-On a slow Mac, turn the wind off.
-
-New sessions ask for permission as your agent always does.
-If you switch on "Skip permission prompts", a new one skips them whenever most of your running sessions of the same agent do.
-Claude Code and Antigravity then start with `--dangerously-skip-permissions`.
-Codex starts with `--dangerously-bypass-approvals-and-sandbox`, so it runs without its sandbox too.
-
-## What it touches
-
-- **Reads** in `~/.claude`, `~/.codex` and `~/.gemini/antigravity-cli`: the running sessions, the end of their transcripts, the quota numbers kept there, and your prompt history to suggest folders in `⌘K`. It also lists the folders beside your projects, and asks macOS which files Codex and Antigravity have open.
-- **Runs** `python3`, `git status`, `ps` and `netstat`, and your agent when you start a session.
-- **Writes** its own state in Herdr, and Herdr's light or dark setting: when you click the sun or the moon, and at sunrise and sunset if you switched that on.
-- **Network:** none.
-
-The installer adds one section to Herdr's `keys.json` and keeps the old file as `keys.json.before-kite-herder`.
-From then on Herdr takes that file as yours and adds no new default shortcuts to it.
-
-## Limits
-
-- Only sessions of Claude Code, Codex and Antigravity on this Mac have an answer, sub-agents and a context size to show. Any other agent Herdr knows has a kite and its state, but no words.
-- Those words come from files the agents keep for themselves. If an update changes them, the words of that agent can go missing until Kite Herder catches up. Its kites stay.
-- When you type `codex` in a terminal yourself, its words show only if its name and folder fit a single session. A Codex started with `⌘K` does not depend on that.
-- The sun and the moon follow your clock, but rise and set as they do in Hanoi.
-- The quota rings belong to the agent whose session is in front. Codex keeps its numbers itself, Claude Code only with a mod called `usage`, and Antigravity not at all. While the one in front keeps none, another agent's rings stay, with its icon beside them. Without any numbers they are hidden.
-
-## Remove
-
-Press `⇧⌘L` to go to another layout, then:
-
-```sh
-cd ~/.config/herdr-app &&
-  rm -r mods/kite-herder \
-    layouts/kite-herder.json layouts/kite-herder.png \
-    themes/kite-herder-light.json themes/kite-herder-dark.json
-```
-
-The `layout:kite-herder` section in `keys.json` does nothing without the layout, so it can stay.
-
-## The picture
-
-In Vietnamese folk pictures, a child herds a buffalo and flies a kite from its back.
-The kites of the north carry bamboo flutes that sing in the wind.
-You do not have to watch a kite to know how it is doing: you feel it in the string.
-
-The light theme is painted like silk, the dark one like lacquer sprinkled with gold.
-Code in `mods/kite-herder/tools` draws every picture and makes the flutes.
-
-## Change it
-
-[RECIPE.md](RECIPE.md) describes the whole layout, for an agent that wants to build it again or change it.
-To make it read one more agent, add a file to `mods/kite-herder/readers`; `__init__.py` there says what it has to answer.
-Before you send a pull request, run `bun test`, `python3 test_peek.py`, `python3 test_readers.py` and `python3 test_vitals.py` in `mods/kite-herder`.
-
-## Licence
-
-[MIT](LICENSE).
-The fonts, the icons and Herdr's own layout file keep their licences, listed in [NOTICE](NOTICE).
+This is a derivative of [Kite Herder](https://github.com/namht1st/kite-herder) by namht1st, under the MIT licence, and its history is kept here. The state logic, sidebar, gauges, launcher and session readers are Kite Herder's; it is also included (`install.sh`, [RECIPE.md](RECIPE.md)).
+The source paintings were made with an image generator. Fonts, icons and other parts are listed in [NOTICE](NOTICE).

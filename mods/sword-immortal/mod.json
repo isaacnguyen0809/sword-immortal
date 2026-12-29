@@ -1,0 +1,13 @@
+{
+  "place": "none",
+  "title": "Sword Immortal",
+  "palette": [
+    { "title": "Start or resume a session", "command": "sword-immortal.launch", "group": "Sword Immortal", "words": "new agent claude codex antigravity repo folder resume" },
+    { "title": "New workspace in a folder", "command": "sword-immortal.workspace", "group": "Sword Immortal", "words": "space project folder add create open" },
+    { "title": "Recent threads", "command": "sword-immortal.recent", "group": "Sword Immortal", "words": "switch back previous last session go to" },
+    { "title": "Next thread that needs you", "command": "sword-immortal.next", "group": "Sword Immortal", "words": "waiting finished inbox" },
+    { "title": "Show or hide the files here", "command": "sword-immortal.files", "group": "Sword Immortal", "words": "tree folder panel sidebar" },
+    { "title": "Move this space up", "command": "sword-immortal.space_up", "group": "Sword Immortal", "words": "workspace order sort reorder list" },
+    { "title": "Move this space down", "command": "sword-immortal.space_down", "group": "Sword Immortal", "words": "workspace order sort reorder list" }
+  ]
+}

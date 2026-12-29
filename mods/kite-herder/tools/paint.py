@@ -1,5 +1,6 @@
 """The panorama behind the kites, on silk: one land in the light of four hours. lacquer.py has the same land for the dark look.
 Units are layout px (y down); the picture is drawn at S physical px per unit and melts into the window color at its foot."""
+import os
 import numpy as np
 from scipy.ndimage import gaussian_filter, gaussian_filter1d
 from vec import raster
@@ -7,8 +8,9 @@ import fig
 
 S = 2.2
 W, H = 2400, 132
+AT = W if os.environ.get('LAND') == 'on' else 0   # where this sheet begins: the second one carries the land on, for windows wider than the first
 PW, PH = int(W * S), int(round(H * S))
-Y, X = np.mgrid[0:PH, 0:PW].astype(np.float32); X = (X + .5) / S; Y = (Y + .5) / S
+Y, X = np.mgrid[0:PH, 0:PW].astype(np.float32); X = AT + (X + .5) / S; Y = (Y + .5) / S
 SUN = (246, 66, 51)                       # x, y, radius: where the light comes from; the sun and the moon pass here (discs.py)
 FIG = .365                                # the herder's scale
 FOOT = (SUN[0] - 132 * FIG, 109.5)        # the herder's left edge, and the ground under the buffalo
@@ -23,7 +25,7 @@ def mix(a, b, k):
 
 
 def noise(seed, sx, sy, beta=1.8, shape=None):
-    """Smooth random field, mean 0 and spread 1; features about sx by sy units."""
+    """Smooth random field, mean 0 and spread 1; features about sx by sy units. Its right edge goes on at its left one."""
     h, w = shape or (PH, PW)
     r = np.random.default_rng(seed)
     f = np.fft.rfft2(r.standard_normal((h, w)))
@@ -38,26 +40,50 @@ def ramp(stops, y):
     return np.stack([np.interp(y, ys, cs[:, i]) for i in range(3)], -1).astype(np.float32)
 
 
-def towers(seed, clusters, x):
-    """Karst: steep towers with round heads, in clusters (centre, spread, count, height)."""
-    r = np.random.default_rng(seed); h = np.zeros_like(x)
+def carry(a):
+    """A sheet that carries the land on begins with what the first one ended with (along the last axis), and ends like it, so that another can follow."""
+    return a + (a[..., -1:] - a[..., :1]) * np.exp(-(XS - AT) / 12) if AT else a
+
+
+def wave(x, n):
+    """How far along x is in waves of length n; on the second sheet a whole number of them, for the same reason."""
+    return x / n if not AT else AT / n + (x - AT) / W * 2 * np.pi * round(W / n / 2 / np.pi)
+
+
+def peaks(r, clusters, x, since=0):
+    """Steep towers with round heads, in clusters (centre, spread, count, height)."""
+    h = np.zeros_like(x)
     for cx, spread, count, top in clusters:
         for _ in range(count):
             u = r.normal(0, .42); c = cx + u * spread
             hh = top * np.exp(-u * u * 1.5) * r.uniform(.55, 1.0); w = hh * r.uniform(.30, .62) + 3.5
             d = np.abs(x - c) / w * np.where(x < c, 1, r.uniform(.8, 1.25))
-            h = np.maximum(h, hh * np.clip(1 - np.clip(d, 0, 1) ** r.uniform(2.2, 4.2), 0, 1) ** r.uniform(.55, .95))
-        skirt = top * .22 * np.exp(-((x - cx) / (spread * 1.25)) ** 2); h = np.maximum(h, skirt)
-    n = gaussian_filter1d(r.standard_normal(x.size), 1.6 * S) * 2.6 + gaussian_filter1d(r.standard_normal(x.size), 5 * S) * 7
-    return h + n * np.clip(h / 12, .12, 1)
+            one = hh * np.clip(1 - np.clip(d, 0, 1) ** r.uniform(2.2, 4.2), 0, 1) ** r.uniform(.55, .95)
+            if cx >= since: h = np.maximum(h, one)
+        skirt = top * .22 * np.exp(-((x - cx) / (spread * 1.25)) ** 2)
+        if cx >= since: h = np.maximum(h, skirt)
+    return h
 
 
-XS = (np.arange(PW) + .5) / S
-RANGES = [  # base line, seed, clusters
-    (99, 11, [(60, 90, 9, 30), (430, 90, 9, 34), (700, 120, 12, 42), (1040, 130, 12, 34), (1390, 120, 12, 46), (1720, 140, 13, 38), (2080, 150, 13, 46), (2350, 90, 9, 34)]),
-    (106, 23, [(560, 60, 9, 52), (900, 70, 8, 40), (1210, 80, 11, 56), (1560, 70, 9, 46), (1900, 100, 12, 56), (2230, 80, 9, 50)]),
-    (114, 37, [(470, 50, 6, 34), (780, 50, 7, 48), (1110, 55, 6, 32), (1460, 60, 8, 50), (1790, 60, 7, 38), (2120, 70, 9, 52)]),
-    (122, 53, [(400, 40, 4, 18), (640, 55, 6, 30), (990, 55, 7, 36), (1320, 55, 6, 26), (1650, 55, 7, 36), (1980, 60, 6, 30), (2300, 60, 7, 38)]),
+def towers(seed, clusters, further):
+    """The heights of a range of karst. `further` are its clusters on the second sheet, counted from where that begins."""
+    r = np.random.default_rng(seed); h = peaks(r, clusters, XS)
+    n = gaussian_filter1d(r.standard_normal(PW), 1.6 * S) * 2.6 + gaussian_filter1d(r.standard_normal(PW), 5 * S) * 7
+    if AT:                                 # what the first sheet cut off, towers of its own, and at the end those that lead over again
+        h = np.maximum(h, peaks(np.random.default_rng(seed + 1000), further, XS - AT) * step(0, 80, XS - AT)); h = np.maximum(h, peaks(np.random.default_rng(seed), clusters, XS - AT, since=W - 500))
+    return h + carry(n) * np.clip(h / 12, .12, 1)
+
+
+XS = AT + (np.arange(PW) + .5) / S
+RANGES = [  # base line, seed, clusters, and further ones on the second sheet
+    (99, 11, [(60, 90, 9, 30), (430, 90, 9, 34), (700, 120, 12, 42), (1040, 130, 12, 34), (1390, 120, 12, 46), (1720, 140, 13, 38), (2080, 150, 13, 46), (2350, 90, 9, 34)],
+     [(300, 110, 11, 40), (640, 130, 12, 34), (960, 120, 12, 46), (1310, 140, 13, 36), (1640, 130, 12, 42)]),
+    (106, 23, [(560, 60, 9, 52), (900, 70, 8, 40), (1210, 80, 11, 56), (1560, 70, 9, 46), (1900, 100, 12, 56), (2230, 80, 9, 50)],
+     [(130, 80, 9, 44), (470, 70, 10, 54), (820, 80, 9, 42), (1150, 90, 11, 56), (1520, 70, 9, 44)]),
+    (114, 37, [(470, 50, 6, 34), (780, 50, 7, 48), (1110, 55, 6, 32), (1460, 60, 8, 50), (1790, 60, 7, 38), (2120, 70, 9, 52)],
+     [(240, 60, 8, 46), (590, 55, 6, 34), (930, 60, 8, 50), (1270, 55, 6, 36), (1600, 60, 8, 48)]),
+    (122, 53, [(400, 40, 4, 18), (640, 55, 6, 30), (990, 55, 7, 36), (1320, 55, 6, 26), (1650, 55, 7, 36), (1980, 60, 6, 30), (2300, 60, 7, 38)],
+     [(190, 55, 6, 26), (520, 55, 7, 36), (860, 55, 6, 30), (1190, 60, 7, 38), (1540, 55, 6, 28)]),
 ]
 
 
@@ -121,10 +147,10 @@ def before(hour):
 
 def stars(img):
     """Shell white, flicked off a brush: many small ones along the River of Silver, a few that shine."""
-    r = np.random.default_rng(77); lay = np.zeros((PH, PW), np.float32); river = lambda x: 40 + 22 * np.sin(x / 420 + .6)
+    r = np.random.default_rng(77); lay = np.zeros((PH, PW), np.float32); river = lambda x: 40 + 22 * np.sin(wave(x, 420) + .6)
     for i in range(1500):
-        x = r.uniform(0, W); y = river(x) + r.normal(0, 13) if i % 5 < 3 else r.uniform(0, 88); q = r.uniform(.22, .5) if i > 90 else r.uniform(.55, 1.0); v = r.uniform(.35, .95) * (1 - step(52, 92, y))
-        px, py, m = int(x * S), int(y * S), int(q * S * 3) + 2
+        x = AT + r.uniform(0, W); y = river(x) + r.normal(0, 13) if i % 5 < 3 else r.uniform(0, 88); q = r.uniform(.22, .5) if i > 90 else r.uniform(.55, 1.0); v = r.uniform(.35, .95) * (1 - step(52, 92, y))
+        px, py, m = int((x - AT) * S), int(y * S), int(q * S * 3) + 2
         if v <= 0 or py - m < 0 or py + m >= PH or px - m < 0 or px + m >= PW: continue
         yy, xx = np.mgrid[-m:m+1, -m:m+1]; g = np.exp(-(xx ** 2 + yy ** 2) / (2 * (q * S * .62) ** 2)) * v
         if i <= 90: g = np.maximum(g, np.exp(-np.hypot(xx, yy) / (q * S * 1.7)) * .34 * v)
@@ -136,17 +162,18 @@ def stars(img):
 def after(img, hour):
     """Karst, mist, the hill and the herder: everything in front of the sun."""
     c = HOURS[hour]; gran = noise(3, 1.6, 1.6, 1.3); low = noise(4, 60, 24, 2.0); mist = noise(9, 170, 9, 2.2)
-    for (base, seed, cl), (a, b, dens, fade) in zip(RANGES, c['cols']):
-        ridge = base - towers(seed, cl, XS); dist = Y - ridge[None]
+    for (base, *range_), (a, b, dens, fade) in zip(RANGES, c['cols']):
+        ridge = base - towers(*range_); dist = Y - ridge[None]
         cov = step(-.45, .45, dist)
         slope = np.gradient(ridge) * S
         lit = np.clip(slope * np.sign(X[0] - SUN[0]) * -1, 0, 1.4) / 1.4                      # sides that face the sun
         den = dens * np.exp(-np.clip(dist, 0, None) / fade) * (1 + .10 * gran + .16 * low) + .16 * np.exp(-np.clip(dist, 0, None) / .9)
-        col = mix(rgb(a), rgb(b), np.clip(.5 + .3 * low + .3 * np.sin(X / 260 + base), 0, 1))
+        col = mix(rgb(a), rgb(b), np.clip(.5 + .3 * low + .3 * np.sin(wave(X, 260) + base), 0, 1))
         col = mix(col, rgb(c['lit'][0]), np.exp(-np.clip(dist, 0, None) / 5) * lit[None] * c['lit'][1])
         img = mix(img, col, np.clip(den, 0, .92) * cov)
         m = np.exp(-((Y - base - 1) / 9) ** 2) * np.clip(.62 + .34 * mist, 0, 1)
         img = mix(img, rgb(c['mist']), m * .62)
+    if AT: return img                                                                       # the hill and the herder are on the first sheet
     # near ground
     ridge = hill(XS); dist = Y - ridge[None]; cov = step(-.5, .5, dist)
     col = ramp(c['ground'], Y); col = mix(col, rgb(c['rim'][0]), np.exp(-np.clip(dist, 0, None) / 2.6) * c['rim'][1])
@@ -161,7 +188,8 @@ def threads(seed, shape):
     """Silk: uneven threads both ways."""
     r = np.random.default_rng(seed)
     weft = gaussian_filter(r.standard_normal(shape), (.45, 9)); warp = gaussian_filter(r.standard_normal(shape), (9, .45))
-    return (1 + .0075 * (weft / weft.std() + warp / warp.std()))[..., None]
+    cloth = weft / weft.std() + warp / warp.std()
+    return (1 + .0075 * (carry(cloth) if shape[1] == PW else cloth))[..., None]
 
 
 def split(after):

@@ -6,7 +6,7 @@ import { h_flex, v_flex } from "gpui-base";
 import { checking, layoutOptions, openOverlay, settings, theme, window } from "herdr";
 import { asInHanoi, follows, skyAt, themeAt } from "./hours.js";
 import { BAND, HAND, TRAIN, coach, flock, pigment, string, track } from "./kites.js";
-import { land, says, sink, still, tints } from "./land.js";
+import { land, reach, says, sink, still, tints } from "./land.js";
 import { lunarDay } from "./moon.js";
 import { Once, carry, during, flare } from "./motion.js";
 import { across, rest, unrest } from "./look.js";
@@ -22,8 +22,10 @@ const FIREFLIES = [[34, 84, 13, 4100], [92, 91, 9, 5300], [137, 78, 11, 3700], [
 // Where a seal sits on each kite, from the point its string is tied to.
 const SEAL = { flute: [44, -34], diamond: [25, -35], carp: [6, -36], butterfly: [47, -35], swallow: [42, -33], star: [33, -33] };
 const LEAVE = 3400;
-const BANK = { x: 340, w: 2070, h: 74 }; // storm clouds, and where they begin
-const RAIN = { w: 1240, h: 1420, ms: 4200 }; // a sheet of rain, and how long it takes to fall past
+// Storm clouds, and where they begin. Both ends are thin; in a wide window each bank comes again there, but not where the other one does.
+const BANK = { x: 340, w: 2070, h: 74, sways: 26, next: { back: 1940, front: 2050 } };
+const MIST = { w: 2760, h: 53, from: -230, to: -90 }; // its box is higher by 1, as the land's is
+const RAIN = { w: 1240, h: 1420, slant: 0.16, ms: 4200 }; // a sheet of rain, how far it goes sideways, and how long it takes to fall past
 const SHOWER = 5; // sheets
 const GATHER = 6000; // ms until the clouds are there, and until they are gone
 const CATCH = { response: 1050, damping: 0.52 }; // a kite that finds the wind goes a little too high first
@@ -188,10 +190,10 @@ export class Sky {
     const here = this.clouds && this.level > 0;
     const come = { duration: GATHER, easing: "ease-out" }, night = look === "dark";
     const shade = night ? "#05070B" : "#2B2B58";
-    const wide = Math.max(BANK.w, this.width - BANK.x);
-    const bank = (name, from, period) => div().id(`bank-${name}`).absolute().left(here ? BANK.x : BANK.x + from).top(here ? 0 : -14).w(wide).h(BANK.h).opacity(here ? (this.level === 2 ? 1 : 0.82) : 0)
+    const bank = (name, from, period) => div().id(`bank-${name}`).absolute().left(here ? BANK.x : BANK.x + from).top(here ? 0 : -14).w(BANK.w).h(BANK.h).opacity(here ? (this.level === 2 ? 1 : 0.82) : 0)
       .transition("left", come).transition("top", come).transition("opacity", { duration: GATHER * 0.7 })
-      .child(div().id(`bank-${name}-drift`).absolute().left(0).top(0).size_full().when(windy, (el) => el.loop("left", { from: -26, to: 26, period })).child(image(art(`storm-${name}-${look}`)).size_full()));
+      .child(div().id(`bank-${name}-drift`).absolute().left(0).top(0).size_full().when(windy, (el) => el.loop("left", { from: -BANK.sways, to: BANK.sways, period }))
+        .children(Array.from({ length: reach(this.width, BANK.next[name], BANK.x - BANK.sways) }, (_, i) => image(art(`storm-${name}-${look}`)).absolute().left(i * BANK.next[name]).top(0).w(BANK.w).h(BANK.h))));
     const flash = (one) => {
       const strike = (id, from, until, fade, a) => during(`${one.key}-${id}`, one.going, from, until, [
         div().absolute().left(0).top(0).size_full().bg(alpha(night ? "#FFE3A6" : "#FFFFFF", (night ? 0.13 : 0.24) * a)),
@@ -206,10 +208,11 @@ export class Sky {
 
   // Sheets of rain, one after another, slanting down the wind.
   falling(look) {
+    const high = RAIN.h - BAND, from = -high * RAIN.slant, sheets = Array.from({ length: reach(this.width, RAIN.w, from) }, (_, i) => i * RAIN.w);
     return this.rain.items.map((one) => {
-      const fall = { duration: RAIN.ms, easing: "linear" }, high = RAIN.h - BAND;
-      return div().id(one.key).absolute().left(one.going ? 0 : -high * 0.16).top(one.going ? 0 : -high).w(RAIN.w * 2 + 240).h(RAIN.h).transition("left", fall).transition("top", fall)
-        .child(during(`${one.key}-seen`, one.going, 0, RAIN.ms - 750, [0, 1].map((i) => image(art(`rain-${look}`)).absolute().left(i * RAIN.w).top(0).w(RAIN.w).h(RAIN.h)), 700));
+      const fall = { duration: RAIN.ms, easing: "linear" };
+      return div().id(one.key).absolute().left(one.going ? 0 : from).top(one.going ? 0 : -high).w(sheets.length * RAIN.w).h(RAIN.h).transition("left", fall).transition("top", fall)
+        .child(during(`${one.key}-seen`, one.going, 0, RAIN.ms - 750, sheets.map((x) => image(art(`rain-${look}`)).absolute().left(x).top(0).w(RAIN.w).h(RAIN.h)), 700));
     });
   }
 
@@ -349,7 +352,8 @@ export class Sky {
       .child(land(look, this.hour, this.width, this.day, windy, this.scene))
       .child(sink(t.chrome, this.width))
       .when(parked > 0, (el) => el.child(this.egrets(t, parked, look, windy)))
-      .child(div().id("mist").absolute().left(-160).top(70).when(windy, (el) => el.loop("left", { from: -230, to: -90, period: 110000 })).child(picture(`mist-${look}`, 2760, 52)))
+      .child(div().id("mist").absolute().left((MIST.from + MIST.to) / 2).top(70).when(windy, (el) => el.loop("left", { from: MIST.from, to: MIST.to, period: 110000 }))
+        .children(Array.from({ length: reach(this.width, MIST.w - 1, MIST.from) }, (_, i) => div().absolute().left(i * (MIST.w - 1)).top(0).child(picture(`mist-${look}${i ? "-on" : ""}`, MIST.w, MIST.h)))))
       .when(this.clouds !== null, (el) => el.child(this.storm(look, windy)))
       .children(flying.map((k) => {
         const near = space ? space === k.row.space : k.row.focused || pointer.row === k.row.id;

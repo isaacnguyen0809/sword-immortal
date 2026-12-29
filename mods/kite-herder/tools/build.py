@@ -1,4 +1,5 @@
-"""Everything the mod shows, drawn from code: python build.py <out> silk|lacquer|discs|kites|bits|sparks|pond|storm|tails [hours]"""
+"""Everything the mod shows, drawn from code: python build.py <out> silk|lacquer|discs|kites|bits|sparks|pond|storm|tails [hours]
+silk-on and lacquer-on paint the sheets that carry the land on, for windows wider than the first ones."""
 import os, sys
 import numpy as np
 from PIL import Image
@@ -8,11 +9,12 @@ OUT, WHAT = sys.argv[1], sys.argv[2]; os.makedirs(OUT, exist_ok=True)
 def save(a, name): Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8')).save(f'{OUT}/{name}.png', optimize=True)
 
 
-if WHAT in ('silk', 'lacquer'):
+if WHAT.split('-')[0] in ('silk', 'lacquer'):
+    on = '-on' if WHAT.endswith('-on') else ''; os.environ['LAND'] = on[1:]
     import lacquer, paint
-    look, cut = 'light' if WHAT == 'silk' else 'dark', slice(paint.TOP, paint.TOP + paint.ROWS)
+    silk = WHAT.startswith('silk'); look, cut = 'light' if silk else 'dark', slice(paint.TOP, paint.TOP + paint.ROWS)
     for hour in sys.argv[3:] or paint.HOURS:
-        back, front = (paint.silk if WHAT == 'silk' else lacquer.lacquer)(hour); save(back[cut], f'back-{hour}-{look}'); save(front[cut], f'front-{hour}-{look}')
+        back, front = (paint.silk if silk else lacquer.lacquer)(hour); save(back[cut], f'back-{hour}-{look}{on}'); save(front[cut], f'front-{hour}-{look}{on}')
 if WHAT == 'discs':
     import discs as D
     for hour in ('dawn', 'day', 'dusk'): save(D.silk_sun(hour), f'sun-{hour}-light'); save(D.lacquer_sun(hour), f'sun-{hour}-dark')
@@ -40,10 +42,11 @@ if WHAT == 'bits':
     from paint import noise, rgb, step, S
     from vec import raster
     w, h = 2760, 52; pw, ph = int(w * S), int(h * S); y = (np.arange(ph)[:, None] + .5) / S; x = (np.arange(pw)[None] + .5) / S
-    n = noise(77, 210, 9, 2.3, (ph, pw)) + .3 * noise(78, 50, 5, 2.0, (ph, pw)); a = step(.35, 2.1, n) * step(0, 16, y) * (1 - step(32, 50, y)) * step(330, 560, x)
-    save(np.dstack([np.broadcast_to(rgb('#FBF1F1'), (ph, pw, 3)), a * .80]), 'mist-light')
-    r = np.random.default_rng(9); hit = (r.random((ph, pw)) < a * .09).astype(np.float32); t = r.random((ph, pw))[..., None] ** 1.4
-    save(np.dstack([rgb('#8A5F26') + (rgb('#FFE7A6') - rgb('#8A5F26')) * t, hit * .9]), 'mist-dark')
+    n = noise(77, 210, 9, 2.3, (ph, pw)) + .3 * noise(78, 50, 5, 2.0, (ph, pw)); drift = step(.35, 2.1, n) * step(0, 16, y) * (1 - step(32, 50, y))
+    for on, a in (('', drift * step(330, 560, x)), ('-on', drift)):                                                                       # none over the herder; the second sheet follows the first, and itself
+        save(np.dstack([np.broadcast_to(rgb('#FBF1F1'), (ph, pw, 3)), a * .80]), f'mist-light{on}')
+        r = np.random.default_rng(9); hit = (r.random((ph, pw)) < a * .09).astype(np.float32); t = r.random((ph, pw)); t = (np.where(hit, t, .5) if on else t)[..., None] ** 1.4
+        save(np.dstack([rgb('#8A5F26') + (rgb('#FFE7A6') - rgb('#8A5F26')) * t, hit * .9]), f'mist-dark{on}')
     def disc(name, col, size, soft, top):
         q = (np.arange(size) + .5) / size * 2 - 1; d = np.hypot(*np.meshgrid(q, q)); save(np.dstack([np.broadcast_to(rgb(col), (size, size, 3)), np.clip(1 - d, 0, 1) ** soft * top]), name)
     disc('glow-light', '#FFF7E4', 260, 1.5, .95); disc('glow-dark', '#FFBE55', 260, 2.0, .55); disc('firefly', '#FFE58F', 40, 2.4, 1)

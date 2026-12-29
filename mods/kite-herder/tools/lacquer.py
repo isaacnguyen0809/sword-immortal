@@ -47,7 +47,8 @@ HOURS = {
 def leaf(img, amount):
     """Gold leaf laid square by square on the upper sky, torn at the edges and worn thin: only a breath of it is left."""
     r = np.random.default_rng(91); cell = 23.0; gx = X + 1.6 * noise(81, 12, 12, 1.8); gy = Y + 3 + 1.6 * noise(82, 12, 12, 1.8)
-    i, j = np.floor(gx / cell).astype(int), np.floor(gy / cell).astype(int); tone = r.random((int(H / cell) + 4, int(W / cell) + 4))[np.clip(j, 0, 7), np.clip(i, 0, int(W / cell) + 3)]
+    i, j = np.floor(gx / cell).astype(int), np.floor(gy / cell).astype(int); first = int(AT / cell)                                                  # the leaf the first sheet ends with
+    tone = np.roll(r.random((int(H / cell) + 4, int(W / cell) + 4)), -first, 1)[np.clip(j, 0, 7), np.clip(i - first, 0, int(W / cell) + 3)]
     fx, fy = gx / cell - i, gy / cell - j; seam = np.minimum(np.minimum(fx, 1 - fx), np.minimum(fy, 1 - fy)) * cell
     worn = step(-.5, .75, noise(83, 34, 15, 2.0) + .55 * noise(84, 5, 5, 1.6)) * (1 - step(64, 98, Y)); lap = np.exp(-(seam / .55) ** 2)
     k = np.clip(worn * (.26 + .30 * tone) + worn * lap * .30, 0, 1) * amount; gold = mix(rgb('#A9691F'), rgb('#F0C15E'), np.clip(tone * .7 + .15 * noise(85, 3, 3, 1.4) + .2, 0, 1))
@@ -71,14 +72,15 @@ def before(hour='night'):
 def after(img, hour='night'):
     """Karst in gold powder, the hill, the herder: everything in front of the sun or the moon."""
     q = HOURS[hour]; mist = noise(9, 170, 9, 2.2)
-    for (base, seed, cl), (col, dens, fade, gold, cool) in zip(RANGES, q['cols']):
-        ridge = base - towers(seed, cl, XS); dist = Y - ridge[None]; inside = step(-.45, .45, dist); d = np.clip(dist, 0, None)
+    for (base, seed, *range_), (col, dens, fade, gold, cool) in zip(RANGES, q['cols']):
+        ridge = base - towers(seed, *range_); dist = Y - ridge[None]; inside = step(-.45, .45, dist); d = np.clip(dist, 0, None)
         img = mix(img, rgb(col), np.clip(dens * np.exp(-d / (fade * 1.7)), 0, 1) * inside)
         side = np.clip(np.gradient(ridge) * S * np.sign(X[0] - SUN[0]) * -1, -.4, 1.2); side = gaussian_filter1d(side, 3)
         lean = np.clip(.55 + .6 * side, .18, 1.2)[None]
         img = dust(img, np.clip(gold * lean * (np.exp(-d / (fade * .30)) * .95 + np.exp(-d / fade) * .20), 0, .97) * inside, seed + 100, .72 + .3 * gold, cool)
         img = mix(img, GOLD[2], np.exp(-((dist - .35) / .55) ** 2) * np.clip(.25 + .75 * lean, 0, 1) * gold * .85)
         m = np.exp(-((Y - base - 2) / 7) ** 2) * np.clip(.5 + .4 * mist, 0, 1); img = dust(img, m * .20, seed + 200, .8, .2)
+    if AT: return img
     ridge = hill(XS); dist = Y - ridge[None]; inside = step(-.5, .5, dist); d = np.clip(dist, 0, None)
     img = mix(img, rgb(q['hill']), np.clip(1.02 - d / 60, 0, 1) * inside); img = dust(img, np.exp(-d / 3.2) * inside * .62 * (1 - step(330, 470, X)), 61, .85)
     img = grass(img, ridge, '#0B0909', 71, 0, 412, 300, (3, 8.5), 1); img = grass(img, ridge, '#D3A04A', 72, 0, 400, 230, (3, 8), .9); img = grass(img, ridge, '#FFE2A0', 74, 60, 360, 60, (3, 7), .9)

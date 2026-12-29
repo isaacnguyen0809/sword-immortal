@@ -1,11 +1,12 @@
 // bun test window.test.js - the parts that need Herdr, against a stand-in for it: what they show and what they run.
 import { beforeEach, expect, mock, setSystemTime, test } from "bun:test";
+import { readFileSync } from "node:fs";
 
 const world = { shared: {}, ran: [], typed: "", known: [], options: {}, agents: [], terminals: [], panes: [], spaces: [], peek: {}, closed: [], ticks: [], dark: true, turned: [] };
 
 // An element that takes any call and remembers what is in it.
 const element = () => {
-  const self = { kids: [], on: {}, does: {}, tip: null, name: null, color: null };
+  const self = { kids: [], on: {}, does: {}, at: {}, file: null, tip: null, name: null, color: null };
   const me = new Proxy(self, { get: (t, key) => key in t ? t[key] : (...given) => {
     if (key === "child") t.kids.push(given[0]);
     else if (key === "children") t.kids.push(...given[0]);
@@ -14,15 +15,26 @@ const element = () => {
     else if (key === "id") t.name = given[0];
     else if (key === "text_color") t.color = given[0];
     else if (key === "on_action") t.does[given[0]] = given[1];
+    else if (["left", "top", "w", "h", "size_full"].includes(key)) t.at[key] = given[0] ?? true;
+    else if (key === "loop" && given[0] === "left") t.at.sways = given[1];
     else if (String(key).startsWith("on_")) t.on[key] = given.at(-1);
     return me;
   } });
   return me;
 };
-const drawn = (path) => { const e = element(); e.kids.push(`<${path.split("/").pop()}>`); return e; };
+const drawn = (path) => { const e = element(); e.file = path.split("/").pop(); e.kids.push(`<${e.file}>`); return e; };
 const all = (e) => (e && typeof e === "object" ? [e, ...e.kids.flatMap(all)] : []);
 const texts = (e) => (typeof e === "string" ? [e] : e && typeof e === "object" ? e.kids.flatMap(texts) : []);
 const find = (e, name) => all(e).find((x) => x.name === name);
+// Every picture in it with its place across the window; one that drifts, where it is farthest to the left.
+const pictures = (e, x = 0, y = 0, w = null, h = null) => {
+  if (!e || typeof e !== "object") return [];
+  const { left = 0, top = 0, sways, size_full } = e.at, box = [x + (sways ? sways.from : left), y + top, e.at.w ?? (size_full ? w : null), e.at.h ?? (size_full ? h : null)];
+  return [...(e.file ? [{ file: e.file, x: box[0], y: box[1], w: box[2], h: box[3] }] : []), ...e.kids.flatMap((kid) => pictures(kid, ...box))];
+};
+const ZOOMS = Array.from({ length: 26 }, (_, i) => (i + 5) / 10).flatMap((z) => [z, z * 2]); // on a plain screen and on a Retina one
+// How much of a picture's width is left empty on a screen: Herdr rounds its box to whole px and fits the picture into that as a whole.
+const empty = ({ y, w, h }, shape, px) => w * px - Math.min(w * px, (Math.round((y + h) * px) - Math.round(y * px)) * shape);
 
 const path = () => ({ move_to() {}, arc_to() {}, build() {}, add_polygon() { return this; } });
 mock.module("gpui-kit", () => ({ div: element, image: drawn, svg: drawn, View: class {}, PathBuilder: { stroke: path, fill: path }, Background: { linear_gradient() {} } }));
@@ -47,6 +59,7 @@ const { Foot } = await import("./foot.js");
 const { Card } = await import("./card.js");
 const { AIR, WIDE, across } = await import("./look.js");
 const { says } = await import("./land.js");
+const { Sky } = await import("./sky.js");
 const store = await import("./store.js");
 const bindings = [];
 const cx = { focus_handle() {}, notify() {}, stop_propagation() {}, bind_keys: (list) => bindings.push(...list), spawn: (f) => f(cx), timer: { every: (_ms, f) => { world.ticks.push(f); }, after() {} } };
@@ -232,6 +245,33 @@ test("the theme turns with the sun, once each time, and what you choose in betwe
     expect(await at(31, 13)).toBe("");
     world.options = { daylight: true };
     expect(await at(31, 14)).toBe("light"); // off and on again
+  } finally { setSystemTime(); world.dark = true; }
+});
+
+test("a wide window shows more of the land, not a larger one", () => {
+  const pixels = (file) => { const png = readFileSync(`${import.meta.dir}/art/${file}`); return png.readUInt32BE(16) / png.readUInt32BE(20); };
+  world.options = {};
+  setSystemTime(new Date(2026, 11, 29, 8)); // the light of the dawn is giving way to the day's
+  try {
+    for (const width of [1100, 1636, 2400, 2560, 3127, 5120, 7000]) for (const dark of [true, false]) {
+      world.dark = dark;
+      const look = dark ? "dark" : "light", sky = new Sky(cx);
+      Object.assign(sky, { width, clouds: true });
+      const calm = pictures(sky.render(cx));
+      Object.assign(sky, { level: 2, clouds: true });
+      sky.rain.items = [{ key: "shower", going: false }];
+      const seen = [...calm, ...pictures(sky.storm(look, true)), ...sky.falling(look).flatMap((e) => pictures(e))];
+      for (const p of seen.filter((p) => p.w)) expect([p.file, Math.abs(p.w / p.h / pixels(p.file) - 1) < 0.03]).toEqual([p.file, true]); // neither stretched nor cut
+      for (const p of seen.filter((p) => /^(back|front|mist)-/.test(p.file))) for (const px of ZOOMS) expect([p.file, px, empty(p, pixels(p.file), px) < 0.5]).toEqual([p.file, px, true]); // no gap where two meet
+      for (const kind of ["back-dawn", "back-day", "front-dawn", "front-day", "mist", "storm-back", "storm-front", "rain"]) {
+        const row = seen.filter((p) => p.file.startsWith(`${kind}-${look}`)).sort((a, b) => a.x - b.x);
+        let end = kind.startsWith("storm") ? 340 : 0; // no clouds over the herder
+        for (const p of row) { expect(p.x).toBeLessThan(end + 0.01); end = Math.max(end, p.x + p.w); }
+        expect([kind, width, end >= width]).toEqual([kind, width, true]);
+      }
+      expect(seen.some((p) => p.file.endsWith("-on.png"))).toBe(width > 2400); // others don't load what they never show
+      for (const p of seen.filter((p) => /^(back|front)-/.test(p.file))) expect([p.file, p.file.endsWith("-on.png")]).toEqual([p.file, p.x > 0]); // one herder is enough
+    }
   } finally { setSystemTime(); world.dark = true; }
 });
 

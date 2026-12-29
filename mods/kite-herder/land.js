@@ -7,7 +7,9 @@ import { BAND } from "./kites.js";
 import { sayLunar } from "./moon.js";
 import { alpha, art } from "./ui.js";
 
-const WIDE = 2400, DISC = 170;
+const SHEET = 2400, DISC = 170;
+/** How many pictures it takes to reach a window's right edge, the first one at `from` and each `step` further on. */
+export const reach = (width, step, from = 0) => Math.max(1, Math.ceil((width - from) / step));
 // The buffalo's tail: how it hangs, and one flick of it (which pose, and for how many ms). It hangs still the rest of the while.
 const TAIL = { x: 183.2, y: 70.4, w: 32.95, h: 34.1, every: 11000 };
 const HANGS = 2, FLICK = [[1, 90], [0, 120], [1, 60], [3, 45], [4, 45], [5, 45], [6, 60], [7, 110]];
@@ -57,9 +59,11 @@ function tail(look, light, windy) {
  * Everything behind the kites. With `windy`, each minute's step glides and the tail moves; another `scene` starts afresh
  * (Herdr remembers a motion by its element's own id). */
 export function land(look, { light, next, mix, body }, width, lunar, windy, scene) {
-  const w = Math.max(WIDE, width);
   const fade = (el, a) => el.opacity(a).when(windy, (el) => el.transition("opacity", SLOW));
-  const sheet = (name, light, a) => fade(div().id(`${name}-${light}-${scene}`).absolute().left(0).top(0).w(w).h(BAND), a).child(image(art(`${name}-${light}-${look}`)).size_full());
+  // The painting is never stretched: the herder in it would leave his strings, and the buffalo its tail. In a wider window a second one carries the land on, as often as it takes.
+  // Herdr rounds a picture's box to whole px and fits the picture into it as a whole. In a box a hair too low it would shrink and leave a gap at its sides, so the box is higher by 2: enough at every zoom.
+  const sheet = (name, light, a) => fade(div().id(`${name}-${light}-${scene}`).absolute().left(0).top(0).size_full(), a)
+    .children(Array.from({ length: reach(width, SHEET) }, (_, i) => image(art(`${name}-${light}-${look}${i ? "-on" : ""}`)).absolute().left(i * SHEET).top(-1).w(SHEET).h(BAND + 2)));
   const face = (name, a) => fade(div().id(`${name}-${scene}`).absolute().left(0).top(0).size_full(), a).child(image(art(`${name}-${look}`)).size_full());
   const faces = body.kind === "moon" ? [face(`moon-${String(lunar).padStart(2, "0")}`, 1)]
     : [face(`sun-${light === "night" ? "dawn" : light}`, 1), ...(next && next !== "night" && light !== "night" ? [face(`sun-${next}`, mix)] : [])];

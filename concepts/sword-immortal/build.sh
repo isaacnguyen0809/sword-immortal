@@ -4,5 +4,5 @@
 set -euo pipefail
 cd "$(dirname "$0")"; python=${1:-python3}; repo=$(cd ../.. && pwd); art=${ART:-$repo/mods/sword-immortal/art}
 mkdir -p "$art"; rsync -a "$repo/mods/kite-herder/art/" "$art/"
-for step in mod_art kiem_art sang; do "$python" "$step.py" "$art"; done
+for step in mod_art kiem_art sang may; do "$python" "$step.py" "$art"; done
 "$python" tao.py "$repo"

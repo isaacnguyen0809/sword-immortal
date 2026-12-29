@@ -203,7 +203,7 @@ export class Sky {
   storm(look, windy) {
     const here = this.clouds && this.level > 0;
     const come = { duration: GATHER, easing: "ease-out" }, night = look === "dark";
-    const shade = night ? "#05070B" : "#2B2B58";
+    const shade = night ? "#05070B" : "#26343F";
     const bank = (name, from, period) => div().id(`bank-${name}`).absolute().left(here ? BANK.x : BANK.x + from).top(here ? 0 : -14).w(BANK.w).h(BANK.h).opacity(here ? (this.level === 2 ? 1 : 0.82) : 0)
       .transition("left", come).transition("top", come).transition("opacity", { duration: GATHER * 0.7 })
       .child(div().id(`bank-${name}-drift`).absolute().left(0).top(0).size_full().when(windy, (el) => el.loop("left", { from: -BANK.sways, to: BANK.sways, period }))
@@ -216,7 +216,7 @@ export class Sky {
     };
     return div().id("storm").absolute().left(0).top(0).size_full()
       .child(div().id("storm-shade").absolute().left(0).top(0).size_full().opacity(here ? 1 : 0).transition("opacity", { duration: GATHER * 0.7 })
-        .child(globalThis.window.paint_path(PathBuilder.fill().add_polygon([[0, 0], [this.width, 0], [this.width, BAND], [0, BAND]], true).build(), Background.linear_gradient(180, alpha(shade, night ? 0.6 : 0.4), alpha(shade, 0.08))).absolute().left(0).top(0).size_full()))
+        .child(globalThis.window.paint_path(PathBuilder.fill().add_polygon([[0, 0], [this.width, 0], [this.width, BAND], [0, BAND]], true).build(), Background.linear_gradient(180, alpha(shade, night ? 0.6 : 0.56), alpha(shade, night ? 0.08 : 0.2))).absolute().left(0).top(0).size_full()))
       .child(bank("back", -150, 41000)).children(this.bolts.items.map(flash)).child(bank("front", 170, 29000));
   }
 
